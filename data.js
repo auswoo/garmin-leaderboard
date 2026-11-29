@@ -34,9 +34,9 @@ window.BOARD_DATA = {
    "Nov 27",
    "Nov 28"
   ],
-  "updatedAt": "2026-11-29T04:57:45.991330Z",
-  "updatedTimePT": "8:57 PM PST",
-  "updatedLongPT": "Nov 28, 8:57 PM PST",
+  "updatedAt": "2026-11-29T05:57:35.139371Z",
+  "updatedTimePT": "9:57 PM PST",
+  "updatedLongPT": "Nov 28, 9:57 PM PST",
   "live": true
  },
  "days": [
@@ -233,7 +233,7 @@ window.BOARD_DATA = {
     9512,
     7418,
     13948,
-    12844
+    13374
    ],
    "stages": [
     [
@@ -569,7 +569,7 @@ window.BOARD_DATA = {
     41,
     43,
     38,
-    43
+    44
    ],
    "maxhr": [
     111,
@@ -697,7 +697,7 @@ window.BOARD_DATA = {
     10.62,
     8.62,
     11.51,
-    6.81
+    7.27
    ],
    "hrSeries": [
     [
@@ -2193,8 +2193,8 @@ window.BOARD_DATA = {
      97,
      97,
      92,
-     null,
-     null,
+     87,
+     78,
      null,
      null,
      null,
@@ -3667,27 +3667,27 @@ window.BOARD_DATA = {
      27,
      30,
      32,
+     33,
      32,
      31,
-     30,
      29,
+     28,
      27,
-     26,
      25,
      24,
+     23,
      22,
-     21,
      20,
      19,
-     17,
+     18,
      16,
      15,
+     15,
      14,
-     13,
      12,
      11,
+     10,
      9,
-     8,
      7,
      6,
      null,
@@ -3772,7 +3772,7 @@ window.BOARD_DATA = {
    "hrvVsOwnYesterday": "HRV 50 vs own avg 52",
    "hrvVsOwnToday": "HRV 38 vs own avg 52",
    "weekly": {
-    "steps": 70252,
+    "steps": 70782,
     "dist": 0.0,
     "avgSleep": 79.9,
     "avgRecovery": 62,
@@ -3784,7 +3784,7 @@ window.BOARD_DATA = {
     "bestSleep": "Nov 23 (92)"
    },
    "monthly": {
-    "steps": 242768,
+    "steps": 243298,
     "dist": 0.0,
     "avgSleep": 82.2,
     "avgRecovery": 68,
@@ -11026,7 +11026,7 @@ window.BOARD_DATA = {
   }
  ],
  "summary": [
-  "<b>Jordan leads steps</b> &mdash; 81,127 vs 70,252 this week (1.2\u00d7).",
+  "<b>Jordan leads steps</b> &mdash; 81,127 vs 70,782 this week (1.1\u00d7).",
   "<b>Austin leads sleep</b> &mdash; avg 79.9 vs 75.5.",
   "<b>Jordan leads recovery</b> &mdash; avg 64 vs 62.",
   "<b>Bottom line</b> &mdash; Austin leads the last full day; Jordan leads the week."
