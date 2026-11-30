@@ -34,9 +34,9 @@ window.BOARD_DATA = {
    "Nov 28",
    "Nov 29"
   ],
-  "updatedAt": "2026-11-30T02:57:23.866331Z",
-  "updatedTimePT": "6:57 PM PST",
-  "updatedLongPT": "Nov 29, 6:57 PM PST",
+  "updatedAt": "2026-11-30T03:57:34.373795Z",
+  "updatedTimePT": "7:57 PM PST",
+  "updatedLongPT": "Nov 29, 7:57 PM PST",
   "live": true
  },
  "days": [
@@ -233,7 +233,7 @@ window.BOARD_DATA = {
     7418,
     13948,
     13886,
-    4802
+    5998
    ],
    "stages": [
     [
@@ -534,9 +534,9 @@ window.BOARD_DATA = {
      31
     ],
     [
-     40,
+     25,
      86,
-     51
+     66
     ]
    ],
    "stress": [
@@ -569,7 +569,7 @@ window.BOARD_DATA = {
     43,
     38,
     42,
-    27
+    33
    ],
    "maxhr": [
     157,
@@ -665,7 +665,7 @@ window.BOARD_DATA = {
     12,
     17,
     13,
-    7
+    9
    ],
    "hrload": [
     8.61,
@@ -697,7 +697,7 @@ window.BOARD_DATA = {
     8.62,
     11.51,
     7.7,
-    4.63
+    6.42
    ],
    "hrSeries": [
     [
@@ -2183,14 +2183,14 @@ window.BOARD_DATA = {
      80,
      81,
      80,
-     85,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
+     84,
+     86,
+     80,
+     80,
+     81,
+     78,
+     77,
+     80,
      null,
      null,
      null,
@@ -3661,38 +3661,38 @@ window.BOARD_DATA = {
      37,
      43,
      49,
-     55,
+     54,
      60,
      66,
-     71,
-     75,
-     79,
-     83,
-     87,
-     91,
+     72,
+     78,
+     82,
+     85,
      88,
-     86,
+     91,
+     87,
      84,
      81,
-     79,
-     76,
-     72,
+     77,
+     74,
+     71,
      68,
-     65,
+     64,
      61,
      58,
-     54,
+     56,
+     53,
      51,
-     47,
-     44,
+     48,
+     45,
+     43,
      40,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
+     38,
+     35,
+     33,
+     30,
+     28,
+     25,
      null,
      null,
      null,
@@ -3768,29 +3768,29 @@ window.BOARD_DATA = {
     501
    ],
    "strainYesterday": 13,
-   "strainToday": 7,
+   "strainToday": 9,
    "hrvVsOwnYesterday": "HRV 38 vs own avg 52",
    "hrvVsOwnToday": "HRV 65 vs own avg 52",
    "weekly": {
-    "steps": 66412,
+    "steps": 67608,
     "dist": 0.0,
     "avgSleep": 82.4,
     "avgRecovery": 66,
     "avgHrv": 49.4,
-    "avgStrain": 12.7,
-    "totalStrain": 89,
+    "avgStrain": 13.0,
+    "totalStrain": 91,
     "lowRhr": 55,
     "bestRec": "Nov 29 (86)",
     "bestSleep": "Nov 29 (93)"
    },
    "monthly": {
-    "steps": 241411,
+    "steps": 242607,
     "dist": 0.0,
     "avgSleep": 82.4,
     "avgRecovery": 68,
     "avgHrv": 52.2,
-    "avgStrain": 12.0,
-    "totalStrain": 361,
+    "avgStrain": 12.1,
+    "totalStrain": 363,
     "lowRhr": 53,
     "bestRec": "Nov 29 (86)",
     "bestSleep": "Nov 13 (98)"
@@ -7580,7 +7580,7 @@ window.BOARD_DATA = {
     null,
     67,
     58,
-    92
+    93
    ],
    "hrv": [
     37,
@@ -7958,9 +7958,9 @@ window.BOARD_DATA = {
      42
     ],
     [
-     53,
-     83,
-     47
+     44,
+     86,
+     59
     ]
    ],
    "stress": [
@@ -11003,12 +11003,12 @@ window.BOARD_DATA = {
     "steps": 62557,
     "dist": 0.0,
     "avgSleep": 85.5,
-    "avgRecovery": 74,
+    "avgRecovery": 75,
     "avgHrv": 64.0,
     "avgStrain": 12.8,
     "totalStrain": 77,
     "lowRhr": 50,
-    "bestRec": "Nov 29 (92)",
+    "bestRec": "Nov 29 (93)",
     "bestSleep": "Nov 29 (92)"
    },
    "monthly": {
@@ -11020,15 +11020,15 @@ window.BOARD_DATA = {
     "avgStrain": 12.7,
     "totalStrain": 355,
     "lowRhr": 48,
-    "bestRec": "Nov 29 (92)",
+    "bestRec": "Nov 29 (93)",
     "bestSleep": "Nov 29 (92)"
    }
   }
  ],
  "summary": [
-  "<b>Jordan leads steps</b> &mdash; 68,321 vs 66,412 this week (1.0\u00d7).",
+  "<b>Jordan leads steps</b> &mdash; 68,321 vs 67,608 this week (1.0\u00d7).",
   "<b>Ethan leads sleep</b> &mdash; avg 85.5 vs 82.4.",
-  "<b>Ethan leads recovery</b> &mdash; avg 74 vs 67.",
+  "<b>Ethan leads recovery</b> &mdash; avg 75 vs 67.",
   "<b>Bottom line</b> &mdash; Jordan leads the last full day; Ethan leads the week."
  ]
 };
