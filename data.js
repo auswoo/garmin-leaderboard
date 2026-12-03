@@ -34,9 +34,9 @@ window.BOARD_DATA = {
    "Dec 2",
    "Dec 3"
   ],
-  "updatedAt": "2026-12-03T15:57:46.063019Z",
-  "updatedTimePT": "7:57 AM PST",
-  "updatedLongPT": "Dec 3, 7:57 AM PST",
+  "updatedAt": "2026-12-03T16:57:43.402965Z",
+  "updatedTimePT": "8:57 AM PST",
+  "updatedLongPT": "Dec 3, 8:57 AM PST",
   "live": true
  },
  "days": [
@@ -3828,21 +3828,21 @@ window.BOARD_DATA = {
     null,
     43,
     31,
-    null
+    94
    ],
    "recovery": [
     61,
     76,
-    51,
+    52,
     70,
     70,
     64,
     49,
     null,
     66,
-    50,
+    51,
     77,
-    75,
+    76,
     65,
     59,
     86,
@@ -3860,7 +3860,7 @@ window.BOARD_DATA = {
     null,
     27,
     19,
-    null
+    73
    ],
    "hrv": [
     72,
@@ -3892,9 +3892,9 @@ window.BOARD_DATA = {
     null,
     34,
     33,
-    null
+    58
    ],
-   "hrvBaseline30": 67.0,
+   "hrvBaseline30": 66.7,
    "rhr": [
     52,
     50,
@@ -3925,7 +3925,7 @@ window.BOARD_DATA = {
     80,
     57,
     58,
-    58
+    54
    ],
    "steps": [
     15282,
@@ -3957,7 +3957,7 @@ window.BOARD_DATA = {
     2802,
     4946,
     15420,
-    null
+    74
    ],
    "stages": [
     [
@@ -4097,7 +4097,11 @@ window.BOARD_DATA = {
      84,
      0
     ],
-    null
+    [
+     19,
+     59,
+     22
+    ]
    ],
    "battery": [
     [
@@ -4246,9 +4250,9 @@ window.BOARD_DATA = {
      15
     ],
     [
-     5,
-     0,
-     0
+     84,
+     80,
+     1
     ]
    ],
    "stress": [
@@ -4281,7 +4285,7 @@ window.BOARD_DATA = {
     -1,
     52,
     55,
-    9
+    11
    ],
    "maxhr": [
     113,
@@ -4313,7 +4317,7 @@ window.BOARD_DATA = {
     80,
     124,
     139,
-    64
+    71
    ],
    "dist": [
     null,
@@ -4377,7 +4381,7 @@ window.BOARD_DATA = {
     1,
     13,
     18,
-    null
+    1
    ],
    "hrload": [
     8.31,
@@ -4409,7 +4413,7 @@ window.BOARD_DATA = {
     0.0,
     10.37,
     13.46,
-    0.03
+    0.99
    ],
    "hrSeries": [
     [
@@ -5866,20 +5870,20 @@ window.BOARD_DATA = {
      60,
      59,
      57,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
+     57,
+     63,
+     58,
+     56,
+     59,
+     60,
+     57,
+     60,
+     61,
+     59,
+     63,
+     62,
+     62,
+     65,
      null,
      null,
      null,
@@ -7365,22 +7369,22 @@ window.BOARD_DATA = {
      null
     ],
     [
-     5,
-     5,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
+     7,
+     12,
+     17,
+     21,
+     26,
+     31,
+     37,
+     44,
+     50,
+     56,
+     63,
+     69,
+     73,
+     76,
+     79,
+     83,
      null,
      null,
      null,
@@ -7445,7 +7449,7 @@ window.BOARD_DATA = {
     null,
     108,
     99,
-    null
+    1431
    ],
    "sleepEnd": [
     379,
@@ -7477,35 +7481,35 @@ window.BOARD_DATA = {
     null,
     583,
     309,
-    null
+    485
    ],
    "strainYesterday": 18,
-   "strainToday": null,
+   "strainToday": 1,
    "hrvVsOwnYesterday": "HRV 33 vs own avg 67",
-   "hrvVsOwnToday": "HRV \u2014",
+   "hrvVsOwnToday": "HRV 58 vs own avg 67",
    "weekly": {
-    "steps": 51881,
+    "steps": 51955,
     "dist": 0.0,
-    "avgSleep": 57.4,
-    "avgRecovery": 50,
-    "avgHrv": 57.2,
-    "avgStrain": 10.5,
-    "totalStrain": 63,
+    "avgSleep": 63.5,
+    "avgRecovery": 54,
+    "avgHrv": 57.3,
+    "avgStrain": 9.1,
+    "totalStrain": 64,
     "lowRhr": 51,
     "bestRec": "Nov 28 (84)",
-    "bestSleep": "Nov 28 (89)"
+    "bestSleep": "Dec 3 (94)"
    },
    "monthly": {
-    "steps": 380151,
+    "steps": 380225,
     "dist": 0.0,
-    "avgSleep": 71.9,
+    "avgSleep": 72.6,
     "avgRecovery": 65,
-    "avgHrv": 67.0,
-    "avgStrain": 13.4,
-    "totalStrain": 389,
+    "avgHrv": 66.7,
+    "avgStrain": 13.0,
+    "totalStrain": 390,
     "lowRhr": 48,
     "bestRec": "Nov 18 (86)",
-    "bestSleep": "Nov 21 (90)"
+    "bestSleep": "Dec 3 (94)"
    }
   },
   {
