@@ -34,9 +34,9 @@ window.BOARD_DATA = {
    "Dec 2",
    "Dec 3"
   ],
-  "updatedAt": "2026-12-03T14:58:23.432589Z",
-  "updatedTimePT": "6:58 AM PST",
-  "updatedLongPT": "Dec 3, 6:58 AM PST",
+  "updatedAt": "2026-12-03T15:57:46.063019Z",
+  "updatedTimePT": "7:57 AM PST",
+  "updatedLongPT": "Dec 3, 7:57 AM PST",
   "live": true
  },
  "days": [
@@ -104,7 +104,7 @@ window.BOARD_DATA = {
     98,
     87,
     87,
-    null
+    93
    ],
    "recovery": [
     69,
@@ -136,7 +136,7 @@ window.BOARD_DATA = {
     86,
     71,
     79,
-    null
+    74
    ],
    "hrv": [
     54,
@@ -168,7 +168,7 @@ window.BOARD_DATA = {
     63,
     52,
     61,
-    null
+    52
    ],
    "hrvBaseline30": 53.5,
    "rhr": [
@@ -201,7 +201,7 @@ window.BOARD_DATA = {
     55,
     58,
     55,
-    60
+    59
    ],
    "steps": [
     7962,
@@ -233,7 +233,7 @@ window.BOARD_DATA = {
     6785,
     6691,
     10202,
-    null
+    57
    ],
    "stages": [
     [
@@ -381,7 +381,11 @@ window.BOARD_DATA = {
      70,
      19
     ],
-    null
+    [
+     18,
+     55,
+     27
+    ]
    ],
    "battery": [
     [
@@ -530,9 +534,9 @@ window.BOARD_DATA = {
      81
     ],
     [
-     47,
-     32,
-     1
+     80,
+     66,
+     2
     ]
    ],
    "stress": [
@@ -565,7 +569,7 @@ window.BOARD_DATA = {
     30,
     35,
     31,
-    18
+    16
    ],
    "maxhr": [
     119,
@@ -597,7 +601,7 @@ window.BOARD_DATA = {
     169,
     102,
     125,
-    69
+    81
    ],
    "dist": [
     null,
@@ -661,7 +665,7 @@ window.BOARD_DATA = {
     12,
     11,
     14,
-    null
+    1
    ],
    "hrload": [
     7.63,
@@ -693,7 +697,7 @@ window.BOARD_DATA = {
     8.65,
     7.19,
     9.3,
-    0.2
+    0.57
    ],
    "hrSeries": [
     [
@@ -2153,16 +2157,16 @@ window.BOARD_DATA = {
      63,
      62,
      65,
-     65,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
+     63,
+     60,
+     59,
+     62,
+     61,
+     64,
+     60,
+     62,
+     66,
+     70,
      null,
      null,
      null,
@@ -3651,19 +3655,19 @@ window.BOARD_DATA = {
     [
      19,
      24,
-     28,
-     33,
-     38,
+     29,
+     34,
+     39,
      43,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
+     48,
+     53,
+     58,
+     62,
+     67,
+     70,
+     73,
+     76,
+     79,
      null,
      null,
      null,
@@ -3729,7 +3733,7 @@ window.BOARD_DATA = {
     1415,
     1424,
     15,
-    null
+    1421
    ],
    "sleepEnd": [
     454,
@@ -3761,32 +3765,32 @@ window.BOARD_DATA = {
     457,
     456,
     461,
-    null
+    449
    ],
    "strainYesterday": 14,
-   "strainToday": null,
+   "strainToday": 1,
    "hrvVsOwnYesterday": "HRV 61 vs own avg 54",
-   "hrvVsOwnToday": "HRV \u2014",
+   "hrvVsOwnToday": "HRV 52 vs own avg 54",
    "weekly": {
-    "steps": 59061,
+    "steps": 59118,
     "dist": 0.0,
-    "avgSleep": 85.2,
+    "avgSleep": 86.3,
     "avgRecovery": 72,
-    "avgHrv": 54.8,
-    "avgStrain": 13.2,
-    "totalStrain": 79,
+    "avgHrv": 54.4,
+    "avgStrain": 11.4,
+    "totalStrain": 80,
     "lowRhr": 55,
     "bestRec": "Nov 29 (86)",
     "bestSleep": "Nov 30 (98)"
    },
    "monthly": {
-    "steps": 236449,
+    "steps": 236506,
     "dist": 0.0,
-    "avgSleep": 83.6,
+    "avgSleep": 83.9,
     "avgRecovery": 70,
     "avgHrv": 53.5,
-    "avgStrain": 12.3,
-    "totalStrain": 356,
+    "avgStrain": 11.9,
+    "totalStrain": 357,
     "lowRhr": 53,
     "bestRec": "Nov 29 (86)",
     "bestSleep": "Nov 13 (98)"
@@ -11010,8 +11014,8 @@ window.BOARD_DATA = {
   }
  ],
  "summary": [
-  "<b>Ethan leads steps</b> &mdash; 59,488 vs 59,061 this week (1.0\u00d7).",
-  "<b>Austin leads sleep</b> &mdash; avg 85.2 vs 79.7.",
+  "<b>Ethan leads steps</b> &mdash; 59,488 vs 59,118 this week (1.0\u00d7).",
+  "<b>Austin leads sleep</b> &mdash; avg 86.3 vs 79.7.",
   "<b>Austin leads recovery</b> &mdash; avg 72 vs 70.",
   "<b>Bottom line</b> &mdash; Austin leads the last full day; Austin leads the week."
  ]
