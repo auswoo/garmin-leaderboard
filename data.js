@@ -34,9 +34,9 @@ window.BOARD_DATA = {
    "Dec 1",
    "Dec 2"
   ],
-  "updatedAt": "2026-12-03T06:57:23.459467Z",
-  "updatedTimePT": "10:57 PM PST",
-  "updatedLongPT": "Dec 2, 10:57 PM PST",
+  "updatedAt": "2026-12-03T07:57:25.815248Z",
+  "updatedTimePT": "11:57 PM PST",
+  "updatedLongPT": "Dec 2, 11:57 PM PST",
   "live": true
  },
  "days": [
@@ -233,7 +233,7 @@ window.BOARD_DATA = {
     7549,
     6785,
     6691,
-    10046
+    10182
    ],
    "stages": [
     [
@@ -534,9 +534,9 @@ window.BOARD_DATA = {
      68
     ],
     [
-     18,
+     17,
      80,
-     79
+     80
     ]
    ],
    "stress": [
@@ -697,7 +697,7 @@ window.BOARD_DATA = {
     8.0,
     8.65,
     7.19,
-    8.9
+    9.12
    ],
    "hrSeries": [
     [
@@ -2196,8 +2196,8 @@ window.BOARD_DATA = {
      85,
      82,
      81,
+     78,
      79,
-     null,
      null
     ]
    ],
@@ -3668,37 +3668,37 @@ window.BOARD_DATA = {
      81,
      86,
      91,
-     94,
-     91,
-     88,
-     84,
-     81,
+     95,
+     92,
+     89,
+     85,
+     82,
      78,
-     74,
-     71,
+     75,
+     72,
      68,
      65,
-     61,
+     62,
      58,
      55,
      51,
      48,
      45,
      43,
-     41,
-     39,
+     42,
+     40,
      38,
      36,
      34,
      32,
      30,
      28,
-     26,
-     24,
-     22,
-     20,
+     27,
+     25,
+     23,
+     21,
      19,
-     null,
+     17,
      null,
      null
     ]
@@ -3772,7 +3772,7 @@ window.BOARD_DATA = {
    "hrvVsOwnYesterday": "HRV 52 vs own avg 53",
    "hrvVsOwnToday": "HRV 61 vs own avg 53",
    "weekly": {
-    "steps": 66323,
+    "steps": 66459,
     "dist": 0.0,
     "avgSleep": 83.1,
     "avgRecovery": 70,
@@ -3784,7 +3784,7 @@ window.BOARD_DATA = {
     "bestSleep": "Nov 30 (98)"
    },
    "monthly": {
-    "steps": 243957,
+    "steps": 244093,
     "dist": 0.0,
     "avgSleep": 83.6,
     "avgRecovery": 70,
@@ -11022,7 +11022,7 @@ window.BOARD_DATA = {
   }
  ],
  "summary": [
-  "<b>Ethan leads steps</b> &mdash; 70,140 vs 66,323 this week (1.1\u00d7).",
+  "<b>Ethan leads steps</b> &mdash; 70,140 vs 66,459 this week (1.1\u00d7).",
   "<b>Austin leads sleep</b> &mdash; avg 83.1 vs 79.7.",
   "<b>Austin leads recovery</b> &mdash; avg 70 vs 69.",
   "<b>Bottom line</b> &mdash; Austin leads the last full day; Austin leads the week."
