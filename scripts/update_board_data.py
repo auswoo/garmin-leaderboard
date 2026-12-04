@@ -46,12 +46,20 @@ only, no values) on each run. If a field is absent, the board shows "-" for it.
 Atomicity: if either account's token exchange or any data call fails, the
 script exits non-zero WITHOUT touching data.js, so a partial board is never
 published. An endpoint that succeeds but returns no rows is fine (nulls).
+
+Season: after data.js is written, the rollup appends any newly-closed
+Monday-Sunday week to seasons.js (one record per week: winners per category
+and overall, points, and per-person values). It is idempotent (a recorded
+week is never added twice, and a week whose Sunday has not passed yet is
+never recorded) and guarded so a seasons failure can never break the
+data.js publish. The workflow commits seasons.js alongside data.js.
 """
 
 import datetime
 import json
 import math
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -541,7 +549,7 @@ def compute_person(name, dates, rows):
 
     def hrv_line(i):
         if hrv[i] is None:
-            return "HRV \u2014"
+            return "HRV —"
         base = baseline
         if base is None:
             base = hrv_weekly[i]
@@ -560,7 +568,7 @@ def compute_person(name, dates, rows):
             if v is not None and (best_v is None or v > best_v):
                 best_i, best_v = i, v
         if best_i is None:
-            return "\u2014"
+            return "—"
         return "%s (%s)" % (day_label(dates[best_i]), best_v)
 
     strains = [strain(i) for i in range(len(dates))]
@@ -583,6 +591,18 @@ def compute_person(name, dates, rows):
     n = len(dates)
     weekly = aggregates(range(n - 7, n))
     monthly = aggregates(range(n))
+
+    # Season: aggregates for every Mon-Sun week fully inside the window.
+    # The "_" prefix keeps it out of data.js (see main() serialization).
+    season_weeks = []
+    for i, d in enumerate(dates):
+        if d.weekday() == 0 and i + 6 < n:
+            a = aggregates(range(i, i + 7))
+            season_weeks.append({
+                "start": d.isoformat(), "end": dates[i + 6].isoformat(),
+                "steps": a["steps"], "avgSleep": a["avgSleep"],
+                "avgRecovery": a["avgRecovery"], "avgStrain": a["avgStrain"],
+            })
 
     return {
         "name": name,
@@ -609,6 +629,7 @@ def compute_person(name, dates, rows):
         "hrvVsOwnToday": hrv_line(len(dates) - 1),
         "weekly": weekly,
         "monthly": monthly,
+        "_weeks": season_weeks,
     }
 
 
@@ -633,7 +654,7 @@ def build_summary(people):
     if leader["weekly"]["steps"] != runner["weekly"]["steps"]:
         ratio = ""
         if runner["weekly"]["steps"] > 0:
-            ratio = " (%s\u00d7)" % round_half_up(
+            ratio = " (%s×)" % round_half_up(
                 leader["weekly"]["steps"] / runner["weekly"]["steps"], 1)
         lines.append("<b>%s leads steps</b> &mdash; %s vs %s this week%s."
                      % (leader["name"], fmt(leader["weekly"]["steps"]),
@@ -657,6 +678,81 @@ def build_summary(people):
                      "%s leads the week."
                      % (daily_leader["name"], weekly_leader["name"]))
     return lines
+
+
+def season_week_points(values):
+    """3/2/1 by distinct value per metric, mirroring JS overallScores()."""
+    points = {name: 0 for name in values}
+    for m in ("steps", "avgSleep", "avgRecovery", "avgStrain"):
+        ranked = sorted(values.items(), key=lambda kv: kv[1][m], reverse=True)
+        last_v, last_pts, distinct = None, 0, 0
+        for name, agg in ranked:
+            v = agg[m]
+            if last_v is None or v != last_v:
+                distinct += 1
+                last_pts = 3 if distinct == 1 else (2 if distinct == 2 else 1)
+                last_v = v
+            points[name] += last_pts
+    return points
+
+
+def rollup_seasons(people, dates, today_pt, path="seasons.js"):
+    """Append newly-closed Mon-Sun weeks to seasons.js. Idempotent: a week
+    already recorded is skipped, and a week whose Sunday has not passed yet
+    (end >= today) is never recorded. Returns the number of weeks added."""
+    season = {"seasonStart": None, "weeks": []}
+    try:
+        with open(path) as f:
+            text = f.read()
+        m = re.search(r"window\.SEASON_DATA\s*=\s*(\{.*\});", text, re.S)
+        if m:
+            season = json.loads(m.group(1))
+    except (OSError, ValueError):
+        pass
+    have = {w["start"] for w in season.get("weeks", [])}
+    by_start = {}
+    for p in people:
+        for w in p.get("_weeks", []):
+            by_start.setdefault(w["start"], {})[p["name"]] = w
+    added = 0
+    for start in sorted(by_start):
+        vals = by_start[start]
+        if len(vals) != len(people) or start in have:
+            continue
+        end = vals[people[0]["name"]]["end"]
+        if datetime.date.fromisoformat(end) >= today_pt:
+            continue
+        points = season_week_points(vals)
+        winners = {}
+        for metric, key in [("avgRecovery", "recovery"), ("avgSleep", "sleep"),
+                            ("steps", "steps"), ("avgStrain", "strain")]:
+            top = max(vals[n][metric] for n in vals)
+            winners[key] = sorted([n for n in vals if vals[n][metric] == top])
+        top_pts = max(points.values())
+        winners["overall"] = sorted([n for n in points if points[n] == top_pts])
+        season["weeks"].append({
+            "start": start, "end": end,
+            "winners": winners, "points": points,
+            "values": {n: {"steps": vals[n]["steps"], "avgSleep": vals[n]["avgSleep"],
+                           "avgRecovery": vals[n]["avgRecovery"],
+                           "avgStrain": vals[n]["avgStrain"]}
+                       for n in vals},
+        })
+        have.add(start)
+        added += 1
+    if added:
+        season["weeks"].sort(key=lambda w: w["start"])
+        if not season.get("seasonStart") and season["weeks"]:
+            season["seasonStart"] = season["weeks"][0]["start"]
+        tmp_path = path + ".tmp"
+        with open(tmp_path, "w") as f:
+            f.write("window.SEASON_DATA = ")
+            json.dump(season, f, indent=1)
+            f.write(";\n")
+        os.replace(tmp_path, path)
+    print("season rollup: +%d weeks (%d total)"
+          % (added, len(season.get("weeks", []))), file=sys.stderr)
+    return added
 
 
 def main():
@@ -720,6 +816,11 @@ def main():
         f.write(";\n")
     os.replace(tmp_path, "data.js")
     print("wrote data.js for %s to %s" % (start, end), file=sys.stderr)
+    try:
+        rollup_seasons(people, dates, today_pt)
+    except Exception as e:
+        print("season rollup failed: %s (data.js still written)" % e,
+              file=sys.stderr)
     return 0
 
 
