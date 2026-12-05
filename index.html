@@ -722,11 +722,18 @@ function renderSeason() {
       (w.winners[c.key] || []).forEach((n) => { if (tally[n]) tally[n][c.key] += 1; });
     });
   });
+  // Weeks competed: a newcomer who joined mid-season shows fewer weeks.
+  const played = {};
+  PEOPLE.forEach((p) => { played[p.name] = 0; });
+  weeks.forEach((w) => {
+    (w.played || Object.keys(w.values || {})).forEach((n) => { if (played[n] !== undefined) played[n] += 1; });
+  });
   let html = '<div class="board"><h2>Lifetime tally &middot; weeks won</h2>';
   if (!weeks.length) {
     html += '<p class="delta">No completed weeks yet &mdash; the first week closes Sunday.</p>';
   } else {
     html += '<table><tr><th></th>' + PEOPLE.map((p) => '<th>' + p.name + '</th>').join("") + '</tr>';
+    html += '<tr><td>Weeks</td>' + PEOPLE.map((p) => '<td>' + played[p.name] + '</td>').join("") + '</tr>';
     CATS.forEach((c) => {
       const top = Math.max.apply(null, PEOPLE.map((p) => tally[p.name][c.key]));
       html += '<tr><td>' + c.label + '</td>' + PEOPLE.map((p) => {
