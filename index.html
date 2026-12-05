@@ -167,7 +167,7 @@
     <button id="tab-daily" class="active" role="tab" aria-selected="true">Daily</button>
     <button id="tab-weekly" role="tab" aria-selected="false">Weekly</button>
     <button id="tab-monthly" role="tab" aria-selected="false">Monthly</button>
-    <button id="tab-season" role="tab" aria-selected="false">Season</button>
+    <button id="tab-season" role="tab" aria-selected="false">Lifetime</button>
   </div>
 
   <div id="daily-view">
@@ -722,7 +722,7 @@ function renderSeason() {
       (w.winners[c.key] || []).forEach((n) => { if (tally[n]) tally[n][c.key] += 1; });
     });
   });
-  let html = '<div class="board"><h2>Season tally &middot; weeks won</h2>';
+  let html = '<div class="board"><h2>Lifetime tally &middot; weeks won</h2>';
   if (!weeks.length) {
     html += '<p class="delta">No completed weeks yet &mdash; the first week closes Sunday.</p>';
   } else {
@@ -883,7 +883,7 @@ function renderMonthly() {
 
 document.getElementById("day-yesterday").innerHTML = "Yesterday &middot; " + DAYS[PREV];
 document.getElementById("day-today").innerHTML = "Today &middot; " + DAYS[LAST];
-document.getElementById("info-daily-weekly").innerHTML = "<b>Daily vs Weekly vs Monthly vs Season:</b> Daily defaults to today (" + DAYS[LAST] + "), which is partial as of " + META.updatedTimePT + ". Yesterday (" + DAYS[PREV] + ") is the last full day. Weekly covers " + DAYS[LAST - 6] + "&ndash;" + DAYS[LAST] + ". Monthly covers " + DAYS[0] + "&ndash;" + DAYS[LAST] + ". Season counts Monday&ndash;Sunday week wins since Oct 26, 2026.";
+document.getElementById("info-daily-weekly").innerHTML = "<b>Daily vs Weekly vs Monthly vs Lifetime:</b> Daily defaults to today (" + DAYS[LAST] + "), which is partial as of " + META.updatedTimePT + ". Yesterday (" + DAYS[PREV] + ") is the last full day. Weekly covers " + DAYS[LAST - 6] + "&ndash;" + DAYS[LAST] + ". Monthly covers " + DAYS[0] + "&ndash;" + DAYS[LAST] + ". Lifetime counts Monday&ndash;Sunday week wins since Oct 26, 2026.";
 if (META.live) {
   document.getElementById("sub-line").textContent = DAYS[0] + "–" + DAYS[LAST] + ", " + META.endDate.slice(0, 4) + " · Updated " + META.updatedTimePT;
   document.getElementById("info-data").innerHTML = "<b>Data:</b> Garmin Personal API, " + DAYS[0] + "&ndash;" + DAYS[LAST] + ". The board refreshes hourly.";
@@ -1116,6 +1116,12 @@ function setTab(view, push) {
     document.getElementById("tab-" + v).setAttribute("aria-selected", v === view ? "true" : "false");
     document.getElementById(v + "-view").classList.toggle("hidden", v !== view);
   });
+    // Sub-line follows the active tab: daily data covers the last 30 days, but
+  // Lifetime reaches back to the board's launch (Oct 26, 2026).
+  if (META.live) {
+    const rangeStart = (view === "season" && SEASON) ? seasonWeekLabel(SEASON.seasonStart) : DAYS[0];
+    document.getElementById("sub-line").textContent = rangeStart + "–" + DAYS[LAST] + ", " + META.endDate.slice(0, 4) + " · Updated " + META.updatedTimePT;
+  }
   renderPeopleStrip(view, currentDay);
   if (push) history.pushState(null, "", "#" + view);
 }
