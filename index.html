@@ -25,6 +25,10 @@
   .daytoggle { display: flex; gap: 10px; margin: 20px 0 4px; }
   .daytoggle button { background: none; border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; color: #aaa; font-size: 13px; padding: 6px 12px; cursor: pointer; }
   .daytoggle button.active { color: #fff; border-color: #fff; }
+  .vs-picker { display: flex; align-items: center; gap: 10px; margin: 20px 0 4px; }
+  .vs-picker select { background: #111; color: #eee; border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; font-size: 14px; padding: 8px 12px; cursor: pointer; }
+  .vs-picker .vs-mid { color: #888; font-size: 13px; }
+  .vs-win { color: #00C805; }
   .daylabel { color: #888; font-size: 13px; margin: 14px 0 20px; }
   .board { margin-top: 26px; }
   .board h2 { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #888; margin-bottom: 2px; }
@@ -35,10 +39,10 @@
   .namecol .name { flex: none; }
   .rowsub { font-size: 12px; color: #888; margin-top: 2px; }
    .avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; align-self: center; }
-  .avatar-fallback { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.12); color: #ccc; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; align-self: center; }
+  .avatar-fallback { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.12); color: #ccc; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; align-self: center; } 
      .people-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0 0; }
 .personal-row { font-size: 15px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.10); color: #ddd; }
-
+ 
   .val { font-size: 30px; font-weight: 600; }
   .val.green { color: #00C805; }
   .val.small { font-size: 22px; }
@@ -158,7 +162,7 @@
 <p><b>Strain (Est.)</b> = min(21, HR load + min(5, steps &divide; 2000)). HR load = min(15, &Sigma; max(0, HR &minus; resting) &times; min &divide; 3000).</p>
 <p><b>Rankings:</b> higher wins, #1 is green. <b>Overall:</b> 3/2/1 pts per board, ties share, max 12 &mdash; except Lifetime, where the strip shows total points. <b>Streaks:</b> consecutive solo wins only; a tie week breaks it.</p>
 <p>~ = partial day. &mdash; = nothing recorded, not zero. Averages use recorded days only. (Est.) = modeled, not a Garmin or Whoop score.</p>
-<p id="info-daily-weekly"><b>Tabs:</b> Daily = today (partial) or yesterday (last full day). Weekly = last 7 days. Monthly = last 30 days. Lifetime = Monday&ndash;Sunday week wins since Oct 26, 2026.</p>
+<p id="info-daily-weekly"><b>Tabs:</b> Daily = today (partial) or yesterday (last full day). Weekly = last 7 days. Monthly = last 30 days. Lifetime = Monday&ndash;Sunday week wins since Oct 26, 2026. Versus = pick two people and compare them.</p>
 <p id="info-data"><b>Data:</b> Garmin Personal API. Refreshes hourly.</p>
   </div>
   </div>
@@ -168,6 +172,7 @@
     <button id="tab-weekly" role="tab" aria-selected="false">Weekly</button>
     <button id="tab-monthly" role="tab" aria-selected="false">Monthly</button>
     <button id="tab-season" role="tab" aria-selected="false">Lifetime</button>
+    <button id="tab-versus" role="tab" aria-selected="false">Versus</button>
   </div>
 
   <div id="daily-view">
@@ -212,6 +217,19 @@
     <div id="season-boards"></div>
   </div>
 
+  <div id="versus-view" class="hidden">
+    <div class="vs-picker">
+      <select id="vs-p1" aria-label="Player 1"></select>
+      <span class="vs-mid">vs</span>
+      <select id="vs-p2" aria-label="Player 2"></select>
+    </div>
+    <div class="daytoggle" id="vs-window">
+      <button data-days="7">Last 7 days</button>
+      <button data-days="30" class="active">Last 30 days</button>
+    </div>
+    <div id="versus-boards"></div>
+  </div>
+
 </div>
 
 <script src="data.js"></script>
@@ -227,7 +245,7 @@ function shortLandscape() { return LANDSCAPE_SHORT.matches; }
 const PEOPLE = BOARD.people;
 const META = BOARD.meta;
 const fmt = (n) => n.toLocaleString("en-US");
-const show = (v) => (v === null || v === undefined ? "—" : v);
+const show = (v) => (v === null || v === undefined ? "\u2014" : v);
 
 const AVATARS = { "Ethan": "assets/ethan.jpg", "Austin": "assets/austin.jpg", "Jordan": "assets/jordan.jpg" };
 const CHART_COLORS = {"Austin": "#5aa2ff", "Jordan": "#ff8a5c", "Ethan": "#a78bfa"};
@@ -258,7 +276,7 @@ function recoveryPanel(p, i) {
 
 function sleepPanel(p, i) {
   const st = p.stages[i];
-  const stageLine = st ? "Deep " + st[0] + "% &middot; Light " + st[1] + "% &middot; REM " + st[2] + "%" : "—";
+  const stageLine = st ? "Deep " + st[0] + "% &middot; Light " + st[1] + "% &middot; REM " + st[2] + "%" : "\u2014";
   return "<div><b>Sleep stages:</b> " + stageLine + "</div>";
 }
 
@@ -322,7 +340,7 @@ function monthlyStrainPanel(p) {
 }
 
 function ringHtml(value, max, hueFn, display) {
-  if (value === null || value === undefined) return '<span class="val">—</span>';
+  if (value === null || value === undefined) return '<span class="val">\u2014</span>';
   const r = 20, C = 2 * Math.PI * r;
   const frac = Math.max(0, Math.min(1, value / max));
   const col = hueFn(frac);
@@ -505,13 +523,13 @@ function renderSleepChart(dayIdx) {
     const se = p.sleepEnd ? p.sleepEnd[dayIdx] : null;
     const col = CHART_COLORS[p.name] || "#fff";
     if (ss == null || se == null) {
-      svg += '<text x="' + PL + '" y="' + (yTop + 14) + '" font-size="12"><tspan fill="' + col + '">' + p.name + '</tspan><tspan fill="#888"> · no sleep data yet</tspan></text>';
+      svg += '<text x="' + PL + '" y="' + (yTop + 14) + '" font-size="12"><tspan fill="' + col + '">' + p.name + '</tspan><tspan fill="#888"> \u00b7 no sleep data yet</tspan></text>';
       return;
     }
     const span = spans[idx];
     svg += '<rect x="' + x(span[0]) + '" y="' + yTop + '" width="' + (x(span[1]) - x(span[0])) + '" height="20" rx="10" fill="' + col + '" opacity="0.85"/>';
     const endX = x(span[1]);
-    svg += '<text x="' + (endX + 8) + '" y="' + (yTop + 14) + '" font-size="12"><tspan fill="' + col + '">' + p.name + '</tspan><tspan fill="#888"> ' + fmtClock(ss) + ' – ' + fmtClock(se) + '</tspan></text>';
+    svg += '<text x="' + (endX + 8) + '" y="' + (yTop + 14) + '" font-size="12"><tspan fill="' + col + '">' + p.name + '</tspan><tspan fill="#888"> ' + fmtClock(ss) + ' \u2013 ' + fmtClock(se) + '</tspan></text>';
   });
   svg += '</svg>';
   el.innerHTML = svg;
@@ -600,7 +618,7 @@ function renderTrendChart(metric, view) {
   const svgEl = el.querySelector("svg");
   const tip = document.getElementById(view === "monthly" ? "trend-tooltip-monthly" : "trend-tooltip");
   if (svgEl && tip) {
-    const fmtTrend = (v) => (v == null ? "—" : (metric === "steps" ? fmt(v) : String(v)));
+    const fmtTrend = (v) => (v == null ? "\u2014" : (metric === "steps" ? fmt(v) : String(v)));
     const scrub = (e) => {
       const rect = svgEl.getBoundingClientRect();
       const svgX = (e.clientX - rect.left) / rect.width * W;
@@ -611,7 +629,7 @@ function renderTrendChart(metric, view) {
       if (guide) { guide.setAttribute("x1", x(pos)); guide.setAttribute("x2", x(pos)); guide.style.display = "block"; }
       tip.innerHTML = "<b>" + DAYS[di] + "</b> &nbsp; " + PEOPLE.map((p) => {
         const col = CHART_COLORS[p.name] || "#fff";
-        return '<span style="color:' + col + '">●</span> ' + p.name + ' ' + fmtTrend(cfg.get(p, di));
+        return '<span style="color:' + col + '">\u25cf</span> ' + p.name + ' ' + fmtTrend(cfg.get(p, di));
       }).join(" &nbsp; ");
     };
     svgEl.addEventListener("pointerdown", scrub);
@@ -835,6 +853,77 @@ function renderSeason() {
   box.innerHTML = html;
 }
 
+let vsDays = 30;
+const VS_METRICS = [
+  { key: "recovery", agg: "avgRecovery", label: "Recovery", fmt: (v) => String(v), max: 100 },
+  { key: "sleep", agg: "avgSleep", label: "Sleep", fmt: (v) => v.toFixed(1), max: 100 },
+  { key: "steps", agg: "steps", label: "Steps", fmt: (v) => fmt(v), max: null },
+  { key: "strain", agg: "avgStrain", label: "Strain", fmt: (v) => v.toFixed(1), max: 21 },
+];
+function renderVersus() {
+  const box = document.getElementById("versus-boards");
+  if (!box) return;
+  const p1 = PEOPLE.find((p) => p.name === document.getElementById("vs-p1").value);
+  const p2 = PEOPLE.find((p) => p.name === document.getElementById("vs-p2").value);
+  if (!p1 || !p2) return;
+  const idxs = [];
+  for (let i = LAST - vsDays + 1; i <= LAST; i++) if (i >= 0) idxs.push(i);
+  const a = weekAgg(p1, idxs);
+  const b = weekAgg(p2, idxs);
+  const results = VS_METRICS.map((m) => {
+    let w1 = 0, w2 = 0, tied = 0;
+    idxs.forEach((i) => {
+      const v1 = p1[m.key][i], v2 = p2[m.key][i];
+      if (v1 == null || v2 == null) return;
+      if (v1 > v2) w1++; else if (v2 > v1) w2++; else tied++;
+    });
+    return { m, av: a[m.agg], bv: b[m.agg], w1, w2, tied };
+  });
+  let cats1 = 0, cats2 = 0;
+  results.forEach((r) => { if (r.av > r.bv) cats1++; else if (r.bv > r.av) cats2++; });
+  const overall = cats1 === cats2 ? "Tied " + cats1 + "&ndash;" + cats2 : (cats1 > cats2 ? p1.name : p2.name) + " leads " + Math.max(cats1, cats2) + "&ndash;" + Math.min(cats1, cats2);
+  let html = '<div class="summary"><h2>' + p1.name + ' vs ' + p2.name + ' &middot; Last ' + vsDays + ' days</h2>'
+    + '<div class="summary-row"><span class="summary-label">Overall</span><span class="summary-leader">' + overall + '</span></div></div>';
+  results.forEach((r) => {
+    const m = r.m;
+    const max = m.max || Math.max(r.av, r.bv);
+    const row = (person, v, isWin) => {
+      const w = max ? v / max * 100 : 0;
+      return '<div class="race-row">' + avatarHtml(person.name) + '<span class="race-name' + (isWin ? ' vs-win' : '') + '">' + person.name + '</span><div class="race-track"><div class="race-fill" style="width:' + w + '%;background:' + (CHART_COLORS[person.name] || "#fff") + '"></div></div><span class="race-pts' + (isWin ? ' vs-win' : '') + '">' + m.fmt(v) + '</span></div>';
+    };
+    html += '<div class="board"><h2>' + m.label + '</h2><div class="points-race">'
+      + row(p1, r.av, r.av > r.bv) + row(p2, r.bv, r.bv > r.av) + '</div>'
+      + '<p class="delta">' + p1.name + ' ' + r.w1 + ' &middot; ' + p2.name + ' ' + r.w2 + (r.tied ? ' &middot; ' + r.tied + ' tied' : '') + '</p></div>';
+  });
+  box.innerHTML = html;
+}
+function setupVersus() {
+  const s1 = document.getElementById("vs-p1");
+  const s2 = document.getElementById("vs-p2");
+  if (!s1 || !s2) return;
+  PEOPLE.forEach((p) => {
+    s1.add(new Option(p.name, p.name));
+    s2.add(new Option(p.name, p.name));
+  });
+  s1.value = PEOPLE[0].name;
+  s2.value = PEOPLE.length > 1 ? PEOPLE[1].name : PEOPLE[0].name;
+  const fixDup = (changed, other) => {
+    if (changed.value === other.value) {
+      const alt = PEOPLE.find((p) => p.name !== changed.value);
+      if (alt) other.value = alt.name;
+    }
+  };
+  s1.addEventListener("change", () => { fixDup(s1, s2); renderVersus(); });
+  s2.addEventListener("change", () => { fixDup(s2, s1); renderVersus(); });
+  document.querySelectorAll("#vs-window button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#vs-window button").forEach((b) => b.classList.toggle("active", b === btn));
+      vsDays = parseInt(btn.dataset.days, 10);
+      renderVersus();
+    });
+  });
+}
+
 function renderWeekly() {
   const box = document.getElementById("weekly-boards");
   box.innerHTML = "";
@@ -934,7 +1023,7 @@ function renderMonthly() {
 
 document.getElementById("day-yesterday").innerHTML = "Yesterday &middot; " + DAYS[PREV];
 document.getElementById("day-today").innerHTML = "Today &middot; " + DAYS[LAST];
-document.getElementById("info-daily-weekly").innerHTML = "<b>Tabs:</b> Daily = today (partial) or yesterday (last full day). Weekly = last 7 days. Monthly = last 30 days. Lifetime = Monday&ndash;Sunday week wins since Oct 26, 2026.";
+document.getElementById("info-daily-weekly").innerHTML = "<b>Tabs:</b> Daily = today (partial) or yesterday (last full day). Weekly = last 7 days. Monthly = last 30 days. Lifetime = Monday&ndash;Sunday week wins since Oct 26, 2026. Versus = pick two people and compare them.";
 if (META.live) {
   document.getElementById("sub-line").textContent = DAYS[LAST] + ", " + META.endDate.slice(0, 4) + " · Updated " + META.updatedTimePT;
   document.getElementById("info-data").innerHTML = "<b>Data:</b> Garmin Personal API. Refreshes hourly.";
@@ -1105,6 +1194,8 @@ renderDaily(currentDay);
 renderWeekly();
 renderMonthly();
 renderSeason();
+setupVersus();
+renderVersus();
 renderAvatars();
 renderPeopleStrip("daily", currentDay);
 let lastShortLandscape = shortLandscape();
@@ -1155,7 +1246,7 @@ document.getElementById("day-today").addEventListener("click", () => {
   renderDaily(currentDay);
   renderPeopleStrip("daily", currentDay);
 });
-const TABS = ["daily", "weekly", "monthly", "season"];
+const TABS = ["daily", "weekly", "monthly", "season", "versus"];
 function tabFromHash() {
   const h = (location.hash || "").slice(1);
   if (h === "avatars") { history.replaceState(null, "", "#daily"); return "daily"; }
@@ -1167,15 +1258,17 @@ function setTab(view, push) {
     document.getElementById("tab-" + v).setAttribute("aria-selected", v === view ? "true" : "false");
     document.getElementById(v + "-view").classList.toggle("hidden", v !== view);
   });
-    // Sub-line follows the active tab: where you are, not the data span.
+  // Sub-line follows the active tab: where you are, not the data span.
   if (META.live) {
     let label;
     if (view === "season" && SEASON) label = "Since " + seasonWeekLabel(SEASON.seasonStart) + ", " + META.endDate.slice(0, 4);
     else if (view === "weekly") label = currentWeekLabel();
     else if (view === "monthly") label = "Last 30 days";
+    else if (view === "versus") label = "Head-to-head";
     else label = DAYS[LAST] + ", " + META.endDate.slice(0, 4);
     document.getElementById("sub-line").textContent = label + " · Updated " + META.updatedTimePT;
   }
+  peopleStrip.classList.toggle("hidden", view === "versus");
   renderPeopleStrip(view, currentDay);
   if (push) history.pushState(null, "", "#" + view);
 }
@@ -1183,6 +1276,7 @@ document.getElementById("tab-daily").addEventListener("click", () => setTab("dai
 document.getElementById("tab-weekly").addEventListener("click", () => setTab("weekly", true));
 document.getElementById("tab-monthly").addEventListener("click", () => setTab("monthly", true));
 document.getElementById("tab-season").addEventListener("click", () => setTab("season", true));
+document.getElementById("tab-versus").addEventListener("click", () => setTab("versus", true));
 window.addEventListener("hashchange", () => setTab(tabFromHash(), false));
 setTab(tabFromHash(), false);
 const infoBackdrop = document.getElementById("info-backdrop");
@@ -1224,7 +1318,7 @@ function a2hsShow(inner) {
   const card = document.createElement("div");
   card.id = "a2hs-card";
   card.className = "a2hs-card";
-  card.innerHTML = inner + '<button class="a2hs-close" aria-label="Dismiss">×</button>';
+  card.innerHTML = inner + '<button class="a2hs-close" aria-label="Dismiss">\u00d7</button>';
   document.body.appendChild(card);
   card.querySelector(".a2hs-close").addEventListener("click", () => { a2hsHide(); a2hsSetDismissed(); });
   return card;
