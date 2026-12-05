@@ -45,7 +45,12 @@ window.SEASON_DATA = {
      "avgRecovery": 59,
      "avgStrain": 13.6
     }
-   }
+   },
+   "played": [
+    "Austin",
+    "Ethan",
+    "Jordan"
+   ]
   },
   {
    "start": "2026-11-02",
@@ -92,7 +97,12 @@ window.SEASON_DATA = {
      "avgRecovery": 63,
      "avgStrain": 12.4
     }
-   }
+   },
+   "played": [
+    "Austin",
+    "Ethan",
+    "Jordan"
+   ]
   },
   {
    "start": "2026-11-09",
@@ -140,7 +150,12 @@ window.SEASON_DATA = {
      "avgRecovery": 65,
      "avgStrain": 13.3
     }
-   }
+   },
+   "played": [
+    "Austin",
+    "Ethan",
+    "Jordan"
+   ]
   },
   {
    "start": "2026-11-16",
@@ -186,7 +201,12 @@ window.SEASON_DATA = {
      "avgRecovery": 64,
      "avgStrain": 11.3
     }
-   }
+   },
+   "played": [
+    "Austin",
+    "Ethan",
+    "Jordan"
+   ]
   },
   {
    "start": "2026-11-23",
@@ -232,7 +252,12 @@ window.SEASON_DATA = {
      "avgRecovery": 74,
      "avgStrain": 13.3
     }
-   }
+   },
+   "played": [
+    "Austin",
+    "Ethan",
+    "Jordan"
+   ]
   }
  ]
 };
