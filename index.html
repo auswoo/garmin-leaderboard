@@ -1268,7 +1268,6 @@ function setTab(view, push) {
     else label = DAYS[LAST] + ", " + META.endDate.slice(0, 4);
     document.getElementById("sub-line").textContent = label + " · Updated " + META.updatedTimePT;
   }
-  peopleStrip.classList.toggle("hidden", view === "versus");
   renderPeopleStrip(view, currentDay);
   if (push) history.pushState(null, "", "#" + view);
 }
