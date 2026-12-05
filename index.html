@@ -704,6 +704,15 @@ function seasonWeekLabel(iso) {
   const parts = iso.split("-");
   return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][parseInt(parts[1], 10) - 1] + " " + parseInt(parts[2], 10);
 }
+function currentWeekLabel() {
+  // Mon-Sun week containing the board's last day (META.endDate).
+  const end = new Date(META.endDate + "T12:00:00");
+  const dow = (end.getDay() + 6) % 7; // Mon = 0
+  const mon = new Date(end); mon.setDate(end.getDate() - dow);
+  const sun = new Date(end); sun.setDate(end.getDate() + (6 - dow));
+  const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  return "Week of " + seasonWeekLabel(iso(mon)) + "–" + seasonWeekLabel(iso(sun)) + ", " + sun.getFullYear();
+}
 function renderSeason() {
   const box = document.getElementById("season-boards");
   box.innerHTML = "";
@@ -744,50 +753,107 @@ function renderSeason() {
     html += '</table>';
   }
   html += '</div>';
+  // Lifetime points: total points per person, bars scaled by the leader.
+  const totals = {};
+  PEOPLE.forEach((p) => { totals[p.name] = 0; });
+  weeks.forEach((w) => {
+    Object.keys(w.points || {}).forEach((n) => { if (totals[n] !== undefined) totals[n] += w.points[n]; });
+  });
+  const rankedTotals = PEOPLE.map((p) => ({ name: p.name, pts: totals[p.name] })).sort((a, b) => b.pts - a.pts);
+  const maxTotal = rankedTotals.length ? rankedTotals[0].pts : 0;
+  let lastTotalPts = null;
+  let lastTotalRank = 0;
+  html += '<div class="board"><h2>Lifetime points</h2>';
+  if (!weeks.length) {
+    html += '<p class="delta">No completed weeks yet.</p>';
+  } else {
+    html += '<div class="points-race">' + rankedTotals.map((entry, idx) => {
+      const rank = (lastTotalPts === null || entry.pts !== lastTotalPts) ? idx + 1 : lastTotalRank;
+      lastTotalPts = entry.pts;
+      lastTotalRank = rank;
+      return '<div class="race-row"><span class="race-rank">' + rank + '</span>' + avatarHtml(entry.name) + '<span class="race-name">' + entry.name + '</span><div class="race-track"><div class="race-fill" style="width:' + (maxTotal ? entry.pts / maxTotal * 100 : 0) + '%;background:' + (CHART_COLORS[entry.name] || "#fff") + '"></div></div><span class="race-pts">' + entry.pts + ' pts</span></div>';
+    }).join("") + '</div>';
+  }
+  html += '</div>';
+  // Longest streaks: longest run of consecutive solo wins per category.
+  const streaks = {};
+  CATS.forEach((c) => {
+    let best = { name: null, n: 0 };
+    let cur = { name: null, n: 0 };
+    weeks.forEach((w) => {
+      const win = (w.winners[c.key] || []);
+      if (win.length === 1) {
+        if (cur.name === win[0]) cur.n += 1;
+        else cur = { name: win[0], n: 1 };
+        if (cur.n > best.n) best = { name: cur.name, n: cur.n };
+      } else {
+        cur = { name: null, n: 0 };
+      }
+    });
+    streaks[c.key] = best;
+  });
+  html += '<div class="board"><h2>Longest streaks</h2>';
+  if (!weeks.length) {
+    html += '<p class="delta">No completed weeks yet.</p>';
+  } else {
+    html += CATS.map((c) => {
+      const s = streaks[c.key];
+      const val = (s.n >= 2 && s.name) ? s.name + " &times;" + s.n : "&mdash;";
+      return '<div class="summary-row"><span class="summary-label">' + c.label + '</span><span class="summary-leader">' + val + '</span></div>';
+    }).join("");
+  }
+  html += '</div>';
+  // Points by week: trend chart, one line per person (0-12 pts).
+  html += '<div class="board"><h2>Points by week</h2>';
+  if (weeks.length < 2) {
+    html += '<p class="delta">Needs at least two completed weeks to draw the trend.</p>';
+  } else {
+    const W = 520, H = 200, padL = 28, padR = 10, padT = 12, padB = 26;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const n = weeks.length;
+    const xs = weeks.map((w, i) => padL + (n > 1 ? i * plotW / (n - 1) : plotW / 2));
+    const ys = (p) => padT + (1 - p / 12) * plotH;
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block">';
+    [0, 6, 12].forEach((g) => {
+      svg += '<line x1="' + padL + '" y1="' + ys(g) + '" x2="' + (W - padR) + '" y2="' + ys(g) + '" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>';
+      svg += '<text x="' + (padL - 6) + '" y="' + (ys(g) + 4) + '" fill="#888" font-size="11" text-anchor="end">' + g + '</text>';
+    });
+    PEOPLE.forEach((p) => {
+      const pts = weeks.map((w, i) => xs[i] + "," + ys(w.points[p.name] || 0)).join(" ");
+      const color = CHART_COLORS[p.name] || "#fff";
+      svg += '<polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      weeks.forEach((w, i) => {
+        svg += '<circle cx="' + xs[i] + '" cy="' + ys(w.points[p.name] || 0) + '" r="3.5" fill="' + color + '"/>';
+      });
+    });
+    weeks.forEach((w, i) => {
+      svg += '<text x="' + xs[i] + '" y="' + (H - 8) + '" fill="#888" font-size="11" text-anchor="middle">' + seasonWeekLabel(w.start) + '</text>';
+    });
+    svg += '</svg>';
+    html += '<div class="delta" style="margin-bottom:8px">' + PEOPLE.map((p) => '<span style="color:' + (CHART_COLORS[p.name] || "#fff") + '">&#9679;</span> ' + p.name).join(" &nbsp; ") + '</div>';
+    html += svg;
+  }
+  html += '</div>';
   html += '<div class="board"><h2>Week by week</h2>';
   if (!weeks.length) {
     html += '<p class="delta">No completed weeks yet.</p>';
   } else {
-    html += '<table>';
+    html += '<table><tr><th>Week</th>' + CATS.map((c) => '<th>' + c.label + '</th>').join("") + '</tr>';
     [...weeks].reverse().forEach((w) => {
       const range = seasonWeekLabel(w.start) + " &ndash; " + seasonWeekLabel(w.end);
-      const line = CATS.map((c) => {
-        const names = (w.winners[c.key] || []).join(" & ");
-        let s = c.label + " " + names;
-        if (c.key === "overall") {
+      html += '<tr><td>' + range + '</td>' + CATS.map((c) => {
+        const names = (w.winners[c.key] || []).join(", ");
+        let cell = names;
+        if (c.key === "overall" && names) {
           const pts = (w.winners.overall || []).map((n) => w.points[n]);
-          if (pts.length) s += " " + Math.max.apply(null, pts) + "/12";
+          if (pts.length) cell += " " + Math.max.apply(null, pts) + "/12";
         }
-        return s;
-      }).join(" &middot; ");
-      html += '<tr><td>' + range + '</td><td>' + line + '</td></tr>';
+        return '<td>' + cell + '</td>';
+      }).join("") + '</tr>';
     });
     html += '</table>';
   }
   html += '</div>';
-  const endDate = new Date(META.endDate + "T12:00:00");
-  const dow = (endDate.getDay() + 6) % 7;
-  const mondayIdx = LAST - dow;
-  if (mondayIdx >= 0) {
-    const idxs = [];
-    for (let i = mondayIdx; i <= LAST; i++) idxs.push(i);
-    const values = {};
-    PEOPLE.forEach((p) => { values[p.name] = weekAgg(p, idxs); });
-    const pts = weekPoints(values);
-    const topPts = Math.max.apply(null, Object.keys(pts).map((n) => pts[n]));
-    const lead = (get, fmtVal) => {
-      const sorted = PEOPLE.map((p) => ({ name: p.name, v: get(p) })).sort((a, b) => b.v - a.v);
-      const top = sorted[0].v;
-      return sorted.filter((e) => e.v === top).map((e) => e.name).join(" & ") + (fmtVal ? " " + fmtVal(top) : "");
-    };
-    html += '<div class="summary"><h2>This week &middot; in progress</h2>';
-    html += '<div class="summary-row"><span class="summary-label">' + DAYS[mondayIdx] + ' &ndash; ' + DAYS[LAST] + '</span><span class="summary-leader">' + lead((p) => pts[p.name], (v) => v + "/12") + '</span></div>';
-    html += '<div class="summary-row"><span class="summary-label">Steps</span><span class="summary-leader">' + lead((p) => values[p.name].steps, (v) => fmt(v)) + '</span></div>';
-    html += '<div class="summary-row"><span class="summary-label">Sleep</span><span class="summary-leader">' + lead((p) => values[p.name].avgSleep, (v) => v.toFixed(1)) + '</span></div>';
-    html += '<div class="summary-row"><span class="summary-label">Recovery</span><span class="summary-leader">' + lead((p) => values[p.name].avgRecovery, (v) => String(v)) + '</span></div>';
-    html += '<div class="summary-row"><span class="summary-label">Strain</span><span class="summary-leader">' + lead((p) => values[p.name].avgStrain, (v) => v.toFixed(1)) + '</span></div>';
-    html += '<p class="delta">Live standings &mdash; this week is not counted until it closes Sunday.</p></div>';
-  }
   box.innerHTML = html;
 }
 
@@ -892,7 +958,7 @@ document.getElementById("day-yesterday").innerHTML = "Yesterday &middot; " + DAY
 document.getElementById("day-today").innerHTML = "Today &middot; " + DAYS[LAST];
 document.getElementById("info-daily-weekly").innerHTML = "<b>Daily vs Weekly vs Monthly vs Lifetime:</b> Daily defaults to today (" + DAYS[LAST] + "), which is partial as of " + META.updatedTimePT + ". Yesterday (" + DAYS[PREV] + ") is the last full day. Weekly covers " + DAYS[LAST - 6] + "&ndash;" + DAYS[LAST] + ". Monthly covers " + DAYS[0] + "&ndash;" + DAYS[LAST] + ". Lifetime counts Monday&ndash;Sunday week wins since Oct 26, 2026.";
 if (META.live) {
-  document.getElementById("sub-line").textContent = DAYS[0] + "–" + DAYS[LAST] + ", " + META.endDate.slice(0, 4) + " · Updated " + META.updatedTimePT;
+  document.getElementById("sub-line").textContent = DAYS[LAST] + ", " + META.endDate.slice(0, 4) + " · Updated " + META.updatedTimePT;
   document.getElementById("info-data").innerHTML = "<b>Data:</b> Garmin Personal API, " + DAYS[0] + "&ndash;" + DAYS[LAST] + ". The board refreshes hourly.";
 }
 const peopleStrip = document.createElement("div");
@@ -1123,11 +1189,14 @@ function setTab(view, push) {
     document.getElementById("tab-" + v).setAttribute("aria-selected", v === view ? "true" : "false");
     document.getElementById(v + "-view").classList.toggle("hidden", v !== view);
   });
-    // Sub-line follows the active tab: daily data covers the last 30 days, but
-  // Lifetime reaches back to the board's launch (Oct 26, 2026).
+    // Sub-line follows the active tab: where you are, not the data span.
   if (META.live) {
-    const rangeStart = (view === "season" && SEASON) ? seasonWeekLabel(SEASON.seasonStart) : DAYS[0];
-    document.getElementById("sub-line").textContent = rangeStart + "–" + DAYS[LAST] + ", " + META.endDate.slice(0, 4) + " · Updated " + META.updatedTimePT;
+    let label;
+    if (view === "season" && SEASON) label = "Since " + seasonWeekLabel(SEASON.seasonStart) + ", " + META.endDate.slice(0, 4);
+    else if (view === "weekly") label = currentWeekLabel();
+    else if (view === "monthly") label = "Last 30 days";
+    else label = DAYS[LAST] + ", " + META.endDate.slice(0, 4);
+    document.getElementById("sub-line").textContent = label + " · Updated " + META.updatedTimePT;
   }
   renderPeopleStrip(view, currentDay);
   if (push) history.pushState(null, "", "#" + view);
