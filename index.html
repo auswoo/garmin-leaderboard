@@ -154,12 +154,12 @@
   <div id="info-backdrop" class="info-backdrop hidden">
   <div id="info-panel" class="info-sheet" role="dialog" aria-modal="true" aria-label="How the numbers are computed">
     <div class="info-sheet-head"><h3>How the numbers are computed</h3><button id="info-close" class="info-close" aria-label="Close">×</button></div>
-    <p><b>Recovery (Est.)</b> = 50% sleep score + 30% HRV component + 20% Body Battery charged. HRV component = 50 + (last night's HRV &minus; your 30-day average HRV) &times; 2, clamped to 0&ndash;100.</p>
-<p><b>Strain (Est.)</b> = min(21, HR load + min(5, steps &divide; 2000)), rounded. HR load = min(15, sum(max(0, HR &minus; resting HR) &times; minutes) &divide; 3000) over full-day samples.</p>
-<p><b>Rankings:</b> higher wins, #1 is green. <b>Overall strip:</b> 3/2/1 points per ranked board, ties share, max 12. The points race shows each total out of 12.</p>
-<p>~ = partial day. &mdash; = nothing recorded, not zero. Weekly averages use recorded days only. Anything (Est.) is modeled, not a Garmin or Whoop score.</p>
-<p id="info-daily-weekly"><b>Daily vs Weekly:</b> Daily defaults to today.</p>
-<p id="info-data"><b>Data:</b> Garmin Personal API. The board refreshes hourly.</p>
+    <p><b>Recovery (Est.)</b> = 50% sleep + 30% HRV + 20% Body Battery charged. HRV = 50 + (last night's HRV &minus; 30-day avg) &times; 2, clamped to 0&ndash;100.</p>
+<p><b>Strain (Est.)</b> = min(21, HR load + min(5, steps &divide; 2000)). HR load = min(15, &Sigma; max(0, HR &minus; resting) &times; min &divide; 3000).</p>
+<p><b>Rankings:</b> higher wins, #1 is green. <b>Overall:</b> 3/2/1 pts per board, ties share, max 12 &mdash; except Lifetime, where the strip shows total points. <b>Streaks:</b> consecutive solo wins only; a tie week breaks it.</p>
+<p>~ = partial day. &mdash; = nothing recorded, not zero. Averages use recorded days only. (Est.) = modeled, not a Garmin or Whoop score.</p>
+<p id="info-daily-weekly"><b>Tabs:</b> Daily = today (partial) or yesterday (last full day). Weekly = last 7 days. Monthly = last 30 days. Lifetime = Monday&ndash;Sunday week wins since Oct 26, 2026.</p>
+<p id="info-data"><b>Data:</b> Garmin Personal API. Refreshes hourly.</p>
   </div>
   </div>
 
@@ -934,10 +934,10 @@ function renderMonthly() {
 
 document.getElementById("day-yesterday").innerHTML = "Yesterday &middot; " + DAYS[PREV];
 document.getElementById("day-today").innerHTML = "Today &middot; " + DAYS[LAST];
-document.getElementById("info-daily-weekly").innerHTML = "<b>Daily vs Weekly vs Monthly vs Lifetime:</b> Daily defaults to today (" + DAYS[LAST] + "), which is partial as of " + META.updatedTimePT + ". Yesterday (" + DAYS[PREV] + ") is the last full day. Weekly covers " + DAYS[LAST - 6] + "&ndash;" + DAYS[LAST] + ". Monthly covers " + DAYS[0] + "&ndash;" + DAYS[LAST] + ". Lifetime counts Monday&ndash;Sunday week wins since Oct 26, 2026.";
+document.getElementById("info-daily-weekly").innerHTML = "<b>Tabs:</b> Daily = today (partial) or yesterday (last full day). Weekly = last 7 days. Monthly = last 30 days. Lifetime = Monday&ndash;Sunday week wins since Oct 26, 2026.";
 if (META.live) {
   document.getElementById("sub-line").textContent = DAYS[LAST] + ", " + META.endDate.slice(0, 4) + " · Updated " + META.updatedTimePT;
-  document.getElementById("info-data").innerHTML = "<b>Data:</b> Garmin Personal API, " + DAYS[0] + "&ndash;" + DAYS[LAST] + ". The board refreshes hourly.";
+  document.getElementById("info-data").innerHTML = "<b>Data:</b> Garmin Personal API. Refreshes hourly.";
 }
 const peopleStrip = document.createElement("div");
 peopleStrip.className = "people-strip";
