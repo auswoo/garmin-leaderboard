@@ -49,10 +49,13 @@ published. An endpoint that succeeds but returns no rows is fine (nulls).
 
 Season: after data.js is written, the rollup appends any newly-closed
 Monday-Sunday week to seasons.js (one record per week: winners per category
-and overall, points, and per-person values). It is idempotent (a recorded
-week is never added twice, and a week whose Sunday has not passed yet is
-never recorded) and guarded so a seasons failure can never break the
-data.js publish. The workflow commits seasons.js alongside data.js.
+and overall, points, who played that week, and per-person values). A week
+counts as played for a person only if they had at least one recorded day
+in it, so the Lifetime tally can show weeks competed and a newcomer who
+joined mid-season is visibly short of the full count. It is idempotent (a
+recorded week is never added twice, and a week whose Sunday has not passed
+yet is never recorded) and guarded so a seasons failure can never break
+the data.js publish. The workflow commits seasons.js alongside data.js.
 """
 
 import datetime
@@ -598,10 +601,14 @@ def compute_person(name, dates, rows):
     for i, d in enumerate(dates):
         if d.weekday() == 0 and i + 6 < n:
             a = aggregates(range(i, i + 7))
+            rec = sum(1 for j in range(i, i + 7)
+                      if steps[j] is not None or sleep[j] is not None
+                      or recovery[j] is not None)
             season_weeks.append({
                 "start": d.isoformat(), "end": dates[i + 6].isoformat(),
                 "steps": a["steps"], "avgSleep": a["avgSleep"],
                 "avgRecovery": a["avgRecovery"], "avgStrain": a["avgStrain"],
+                "days": rec,
             })
 
     return {
@@ -733,6 +740,7 @@ def rollup_seasons(people, dates, today_pt, path="seasons.js"):
         season["weeks"].append({
             "start": start, "end": end,
             "winners": winners, "points": points,
+            "played": sorted([n for n in vals if vals[n].get("days", 0) > 0]),
             "values": {n: {"steps": vals[n]["steps"], "avgSleep": vals[n]["avgSleep"],
                            "avgRecovery": vals[n]["avgRecovery"],
                            "avgStrain": vals[n]["avgStrain"]}
