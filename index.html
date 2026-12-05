@@ -753,28 +753,6 @@ function renderSeason() {
     html += '</table>';
   }
   html += '</div>';
-  // Lifetime points: total points per person, bars scaled by the leader.
-  const totals = {};
-  PEOPLE.forEach((p) => { totals[p.name] = 0; });
-  weeks.forEach((w) => {
-    Object.keys(w.points || {}).forEach((n) => { if (totals[n] !== undefined) totals[n] += w.points[n]; });
-  });
-  const rankedTotals = PEOPLE.map((p) => ({ name: p.name, pts: totals[p.name] })).sort((a, b) => b.pts - a.pts);
-  const maxTotal = rankedTotals.length ? rankedTotals[0].pts : 0;
-  let lastTotalPts = null;
-  let lastTotalRank = 0;
-  html += '<div class="board"><h2>Lifetime points</h2>';
-  if (!weeks.length) {
-    html += '<p class="delta">No completed weeks yet.</p>';
-  } else {
-    html += '<div class="points-race">' + rankedTotals.map((entry, idx) => {
-      const rank = (lastTotalPts === null || entry.pts !== lastTotalPts) ? idx + 1 : lastTotalRank;
-      lastTotalPts = entry.pts;
-      lastTotalRank = rank;
-      return '<div class="race-row"><span class="race-rank">' + rank + '</span>' + avatarHtml(entry.name) + '<span class="race-name">' + entry.name + '</span><div class="race-track"><div class="race-fill" style="width:' + (maxTotal ? entry.pts / maxTotal * 100 : 0) + '%;background:' + (CHART_COLORS[entry.name] || "#fff") + '"></div></div><span class="race-pts">' + entry.pts + ' pts</span></div>';
-    }).join("") + '</div>';
-  }
-  html += '</div>';
   // Longest streaks: longest run of consecutive solo wins per category.
   const streaks = {};
   CATS.forEach((c) => {
