@@ -860,12 +860,10 @@ const VS_METRICS = [
   { key: "steps", agg: "steps", label: "Steps", fmt: (v) => fmt(v), max: null },
   { key: "strain", agg: "avgStrain", label: "Strain", fmt: (v) => v.toFixed(1), max: 21 },
 ];
-function renderVersus() {
-  const box = document.getElementById("versus-boards");
-  if (!box) return;
+function versusScore() {
   const p1 = PEOPLE.find((p) => p.name === document.getElementById("vs-p1").value);
   const p2 = PEOPLE.find((p) => p.name === document.getElementById("vs-p2").value);
-  if (!p1 || !p2) return;
+  if (!p1 || !p2) return null;
   const idxs = [];
   for (let i = LAST - vsDays + 1; i <= LAST; i++) if (i >= 0) idxs.push(i);
   const a = weekAgg(p1, idxs);
@@ -881,6 +879,14 @@ function renderVersus() {
   });
   let cats1 = 0, cats2 = 0;
   results.forEach((r) => { if (r.av > r.bv) cats1++; else if (r.bv > r.av) cats2++; });
+  return { p1, p2, results, cats1, cats2 };
+}
+function renderVersus() {
+  const box = document.getElementById("versus-boards");
+  if (!box) return;
+  const vs = versusScore();
+  if (!vs) return;
+  const p1 = vs.p1, p2 = vs.p2, results = vs.results, cats1 = vs.cats1, cats2 = vs.cats2;
   const overall = cats1 === cats2 ? "Tied " + cats1 + "&ndash;" + cats2 : (cats1 > cats2 ? p1.name : p2.name) + " leads " + Math.max(cats1, cats2) + "&ndash;" + Math.min(cats1, cats2);
   let html = '<div class="summary"><h2>' + p1.name + ' vs ' + p2.name + ' &middot; Last ' + vsDays + ' days</h2>'
     + '<div class="summary-row"><span class="summary-label">Overall</span><span class="summary-leader">' + overall + '</span></div></div>';
@@ -896,6 +902,7 @@ function renderVersus() {
       + '<p class="delta">' + p1.name + ' ' + r.w1 + ' &middot; ' + p2.name + ' ' + r.w2 + (r.tied ? ' &middot; ' + r.tied + ' tied' : '') + '</p></div>';
   });
   box.innerHTML = html;
+  if (!document.getElementById("versus-view").classList.contains("hidden")) renderPeopleStrip("versus", currentDay);
 }
 function setupVersus() {
   const s1 = document.getElementById("vs-p1");
@@ -1032,6 +1039,11 @@ const peopleStrip = document.createElement("div");
 peopleStrip.className = "people-strip";
   document.querySelector(".toggle").before(peopleStrip);
 function overallScores(view, dayIdx) {
+  if (view === "versus") {
+    const vs = versusScore();
+    if (!vs) return [];
+    return [{ person: vs.p1, points: vs.cats1 }, { person: vs.p2, points: vs.cats2 }].sort((a, b) => b.points - a.points);
+  }
   if (view === "season") {
     const totals = {};
     PEOPLE.forEach((p) => { totals[p.name] = 0; });
@@ -1083,10 +1095,15 @@ function renderPeopleStrip(view, dayIdx) {
       return { person: entry.person, points: entry.points, rank: rank };
   });
   const isSeason = view === "season";
-  const maxPts = isSeason ? (scored.length ? scored[0].points : 0) : 12;
+  const isVersus = view === "versus";
+  const maxPts = isSeason ? (scored.length ? scored[0].points : 0) : isVersus ? 4 : 12;
+  const vsLeader = isVersus && scored.length > 1 && scored[0].points > scored[1].points;
   const race = document.createElement("div");
   race.className = "points-race";
-  race.innerHTML = ranked.map((entry) => '<div class="race-row"><span class="race-rank">' + entry.rank + '</span>' + avatarHtml(entry.person.name) + '<span class="race-name">' + entry.person.name + '</span><div class="race-track"><div class="race-fill" style="width:' + (maxPts ? entry.points / maxPts * 100 : 0) + '%;background:' + (CHART_COLORS[entry.person.name] || "#fff") + '"></div></div><span class="race-pts">' + (isSeason ? entry.points + " pts" : entry.points + "/12") + '</span></div>').join("");
+  race.innerHTML = ranked.map((entry) => {
+    const isLeader = vsLeader && entry.rank === 1;
+    return '<div class="race-row"><span class="race-rank">' + entry.rank + '</span>' + avatarHtml(entry.person.name) + '<span class="race-name' + (isLeader ? ' vs-win' : '') + '">' + entry.person.name + '</span><div class="race-track"><div class="race-fill" style="width:' + (maxPts ? entry.points / maxPts * 100 : 0) + '%;background:' + (CHART_COLORS[entry.person.name] || "#fff") + '"></div></div><span class="race-pts' + (isLeader ? ' vs-win' : '') + '">' + (isSeason ? entry.points + " pts" : isVersus ? entry.points + "/4" : entry.points + "/12") + '</span></div>';
+  }).join("");
   peopleStrip.appendChild(race);
 }
  let currentDay = LAST;
