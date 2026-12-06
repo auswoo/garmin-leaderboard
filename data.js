@@ -34,9 +34,9 @@ window.BOARD_DATA = {
    "Dec 5",
    "Dec 6"
   ],
-  "updatedAt": "2026-12-06T18:57:35.421365Z",
-  "updatedTimePT": "10:57 AM PST",
-  "updatedLongPT": "Dec 6, 10:57 AM PST",
+  "updatedAt": "2026-12-06T19:57:35.955073Z",
+  "updatedTimePT": "11:57 AM PST",
+  "updatedLongPT": "Dec 6, 11:57 AM PST",
   "live": true
  },
  "days": [
@@ -534,9 +534,9 @@ window.BOARD_DATA = {
      76
     ],
     [
-     78,
+     75,
      65,
-     6
+     9
     ]
    ],
    "stress": [
