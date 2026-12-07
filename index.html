@@ -162,7 +162,7 @@
 <p><b>Strain (Est.)</b> = min(21, HR load + min(5, steps &divide; 2000)). HR load = min(15, &Sigma; max(0, HR &minus; resting) &times; min &divide; 3000).</p>
 <p><b>Rankings:</b> higher wins, #1 is green. <b>Overall:</b> 3/2/1 pts per board, ties share, max 12 &mdash; except Lifetime, where the strip shows total points. <b>Streaks:</b> consecutive solo wins only; a tie week breaks it.</p>
 <p>~ = partial day. &mdash; = nothing recorded, not zero. Averages use recorded days only. (Est.) = modeled, not a Garmin or Whoop score.</p>
-<p id="info-daily-weekly"><b>Tabs:</b> Daily = today (partial) or yesterday (last full day). Weekly = last 7 days. Monthly = last 30 days. Lifetime = Monday&ndash;Sunday week wins since Oct 26, 2026. Versus = pick two people and compare them.</p>
+<p id="info-daily-weekly"><b>Tabs:</b> Daily = today (partial) or yesterday (last full day). Weekly = this week (Mon&ndash;Sun). Monthly = last 30 days. Lifetime = Monday&ndash;Sunday week wins since Oct 26, 2026. Versus = pick two people and compare them.</p>
 <p id="info-data"><b>Data:</b> Garmin Personal API. Refreshes hourly.</p>
   </div>
   </div>
@@ -295,16 +295,16 @@ function rhrPanel(p) {
 
 function weeklyStepsPanel(p) {
   const w = p.weekly;
-  return "<div><b>Steps " + DAYS[LAST - 6] + "&ndash;" + DAYS[LAST] + ":</b> " + p.steps.slice(-7).map((s) => (s == null ? "—" : fmt(s))).join(" &middot; ") + "</div>"
+  return "<div><b>Steps " + DAYS[WEEK_START] + "&ndash;" + DAYS[LAST] + ":</b> " + p.steps.slice(WEEK_START).map((s) => (s == null ? "—" : fmt(s))).join(" &middot; ") + "</div>"
     + "<div><b>Total distance:</b> " + w.dist.toFixed(2) + " mi</div>";
 }
 
 function weeklySleepPanel(p) {
-  return "<div><b>Sleep " + DAYS[LAST - 6] + "&ndash;" + DAYS[LAST] + ":</b> " + p.sleep.slice(-7).map(show).join(" &middot; ") + "</div>";
+  return "<div><b>Sleep " + DAYS[WEEK_START] + "&ndash;" + DAYS[LAST] + ":</b> " + p.sleep.slice(WEEK_START).map(show).join(" &middot; ") + "</div>";
 }
 
 function weeklyRecoveryPanel(p) {
-  return "<div><b>Recovery " + DAYS[LAST - 6] + "&ndash;" + DAYS[LAST] + ":</b> " + p.recovery.slice(-7).map(show).join(" &middot; ") + "</div>";
+  return "<div><b>Recovery " + DAYS[WEEK_START] + "&ndash;" + DAYS[LAST] + ":</b> " + p.recovery.slice(WEEK_START).map(show).join(" &middot; ") + "</div>";
 }
 
 function weeklyRhrPanel(p) {
@@ -312,7 +312,7 @@ function weeklyRhrPanel(p) {
 }
 
 function weeklyStrainPanel(p) {
-  const daily = (p.strain || []).slice(-7).map(show).join(" &middot; ");
+  const daily = (p.strain || []).slice(WEEK_START).map(show).join(" &middot; ");
   const total = (p.weekly.totalStrain == null ? "—" : p.weekly.totalStrain);
   return "<div><b>Daily strain:</b> " + daily + "</div>"
     + "<div><b>Total strain:</b> " + total + "</div>";
@@ -539,7 +539,7 @@ let currentTrend = { weekly: "recovery", monthly: "recovery" };
 function trendIdxs(view) {
   const n = DAYS.length;
   if (view === "monthly") return Array.from({ length: n }, (_, i) => i);
-  return Array.from({ length: 7 }, (_, i) => n - 7 + i);
+  return WEEK_IDXS.slice();
 }
 const TRENDS = {
   recovery: {label: "Recovery", get: (p, i) => p.recovery[i], yMin: 0, yMax: 100},
@@ -1030,7 +1030,7 @@ function renderMonthly() {
 
 document.getElementById("day-yesterday").innerHTML = "Yesterday &middot; " + DAYS[PREV];
 document.getElementById("day-today").innerHTML = "Today &middot; " + DAYS[LAST];
-document.getElementById("info-daily-weekly").innerHTML = "<b>Tabs:</b> Daily = today (partial) or yesterday (last full day). Weekly = last 7 days. Monthly = last 30 days. Lifetime = Monday&ndash;Sunday week wins since Oct 26, 2026. Versus = pick two people and compare them.";
+document.getElementById("info-daily-weekly").innerHTML = "<b>Tabs:</b> Daily = today (partial) or yesterday (last full day). Weekly = this week (Mon&ndash;Sun). Monthly = last 30 days. Lifetime = Monday&ndash;Sunday week wins since Oct 26, 2026. Versus = pick two people and compare them.";
 if (META.live) {
   document.getElementById("sub-line").textContent = DAYS[LAST] + ", " + META.endDate.slice(0, 4) + " · Updated " + META.updatedTimePT;
   document.getElementById("info-data").innerHTML = "<b>Data:</b> Garmin Personal API. Refreshes hourly.";
@@ -1206,6 +1206,21 @@ function renderAvatars() {
   const bbBoard = document.getElementById("body-battery-board");
   if (bbBoard) bbBoard.classList.toggle("hidden", currentDay !== LAST);
 }
+
+// Weekly = this calendar week (Mon–today). The server's weekly aggregates
+// are the rolling last 7 days, so recompute them from the daily arrays.
+const WEEK_START = LAST - ((new Date(META.endDate + "T12:00:00").getDay() + 6) % 7);
+const WEEK_IDXS = Array.from({ length: LAST - WEEK_START + 1 }, (_, i) => WEEK_START + i);
+PEOPLE.forEach((p) => {
+  const a = weekAgg(p, WEEK_IDXS);
+  const sumNonNull = (arr) => WEEK_IDXS.reduce((s, i) => s + (arr[i] == null ? 0 : arr[i]), 0);
+  p.weekly.steps = a.steps;
+  p.weekly.avgSleep = a.avgSleep;
+  p.weekly.avgRecovery = a.avgRecovery;
+  p.weekly.avgStrain = a.avgStrain;
+  p.weekly.totalStrain = sumNonNull(p.strain);
+  p.weekly.dist = Math.round(sumNonNull(p.dist) * 100) / 100;
+});
 
 renderDaily(currentDay);
 renderWeekly();
