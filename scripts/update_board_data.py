@@ -593,10 +593,10 @@ def compute_person(name, dates, rows):
 
     n = len(dates)
     # Calendar week (Mon-Sun): Monday of the week containing the last day.
-  weekly = aggregates(range(n - 1 - dates[-1].weekday(), n))
+    weekly = aggregates(range(n - 1 - dates[-1].weekday(), n))
     monthly = aggregates(range(n))
 
-    # Season: aggregates for every Mon-Sun week fully inside the window.
+      # Season: aggregates for every Mon-Sun week fully inside the window.
     # The "_" prefix keeps it out of data.js (see main() serialization).
     season_weeks = []
     for i, d in enumerate(dates):
