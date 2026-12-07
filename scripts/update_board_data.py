@@ -592,7 +592,8 @@ def compute_person(name, dates, rows):
         }
 
     n = len(dates)
-    weekly = aggregates(range(n - 7, n))
+    # Calendar week (Mon-Sun): Monday of the week containing the last day.
+  weekly = aggregates(range(n - 1 - dates[-1].weekday(), n))
     monthly = aggregates(range(n))
 
     # Season: aggregates for every Mon-Sun week fully inside the window.
