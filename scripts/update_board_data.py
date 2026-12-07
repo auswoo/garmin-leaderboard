@@ -596,11 +596,11 @@ def compute_person(name, dates, rows):
     weekly = aggregates(range(n - 1 - dates[-1].weekday(), n))
     monthly = aggregates(range(n))
 
-      # Season: aggregates for every Mon-Sun week fully inside the window.
+  # Season: aggregates for every Mon-Sun week fully inside the window.
     # The "_" prefix keeps it out of data.js (see main() serialization).
     season_weeks = []
     for i, d in enumerate(dates):
-    if d.weekday() == 0 and i + 6 < n:
+        if d.weekday() == 0 and i + 6 < n:
             a = aggregates(range(i, i + 7))
             rec = sum(1 for j in range(i, i + 7)
                       if steps[j] is not None or sleep[j] is not None
