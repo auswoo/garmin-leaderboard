@@ -950,7 +950,7 @@ function renderWeekly() {
 
   renderBoard(box, "Steps", byWeekly("steps", true).map((p) => ({
     person: p,
-    valHtml: '<span class="val">' + fmt(p.weekly.steps) + "</span>",
+    valHtml: '<span class="val">' + (p.weekly.steps == null ? "—" : fmt(p.weekly.steps)) + "</span>",
     panelHtml: weeklyStepsPanel(p)
   })));
 
@@ -1214,11 +1214,12 @@ const WEEK_IDXS = Array.from({ length: LAST - WEEK_START + 1 }, (_, i) => WEEK_S
 PEOPLE.forEach((p) => {
   const a = weekAgg(p, WEEK_IDXS);
   const sumNonNull = (arr) => WEEK_IDXS.reduce((s, i) => s + (arr[i] == null ? 0 : arr[i]), 0);
-  p.weekly.steps = a.steps;
-  p.weekly.avgSleep = a.avgSleep;
-  p.weekly.avgRecovery = a.avgRecovery;
-  p.weekly.avgStrain = a.avgStrain;
-  p.weekly.totalStrain = sumNonNull(p.strain);
+    const hasAny = (arr) => WEEK_IDXS.some((i) => arr[i] != null);
+  p.weekly.steps = hasAny(p.steps) ? a.steps : null;
+  p.weekly.avgSleep = hasAny(p.sleep) ? a.avgSleep : null;
+  p.weekly.avgRecovery = hasAny(p.recovery) ? a.avgRecovery : null;
+  p.weekly.avgStrain = hasAny(p.strain) ? a.avgStrain : null;
+  p.weekly.totalStrain = hasAny(p.strain) ? sumNonNull(p.strain) : null;
   p.weekly.dist = Math.round(sumNonNull(p.dist) * 100) / 100;
 });
 
