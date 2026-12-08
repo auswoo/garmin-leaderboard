@@ -34,9 +34,9 @@ window.BOARD_DATA = {
    "Dec 6",
    "Dec 7"
   ],
-  "updatedAt": "2026-12-08T05:57:33.928451Z",
-  "updatedTimePT": "9:57 PM PST",
-  "updatedLongPT": "Dec 7, 9:57 PM PST",
+  "updatedAt": "2026-12-08T06:57:26.929480Z",
+  "updatedTimePT": "10:57 PM PST",
+  "updatedLongPT": "Dec 7, 10:57 PM PST",
   "live": true
  },
  "days": [
@@ -233,7 +233,7 @@ window.BOARD_DATA = {
     8112,
     13922,
     11480,
-    5847
+    5877
    ],
    "stages": [
     [
@@ -534,9 +534,9 @@ window.BOARD_DATA = {
      61
     ],
     [
-     26,
+     25,
      64,
-     74
+     75
     ]
    ],
    "stress": [
@@ -697,7 +697,7 @@ window.BOARD_DATA = {
     7.65,
     7.08,
     8.58,
-    7.27
+    7.38
    ],
    "hrSeries": [
     [
@@ -2194,8 +2194,8 @@ window.BOARD_DATA = {
      79,
      78,
      84,
-     87,
-     null,
+     85,
+     77,
      null,
      null,
      null
@@ -3668,13 +3668,13 @@ window.BOARD_DATA = {
      99,
      100,
      100,
-     97,
-     94,
+     98,
+     95,
      91,
      88,
      85,
-     81,
-     78,
+     82,
+     79,
      75,
      72,
      69,
@@ -3685,11 +3685,11 @@ window.BOARD_DATA = {
      53,
      51,
      49,
-     48,
-     46,
-     44,
-     42,
-     40,
+     47,
+     45,
+     43,
+     41,
+     39,
      38,
      36,
      34,
@@ -3772,7 +3772,7 @@ window.BOARD_DATA = {
    "hrvVsOwnYesterday": "HRV 56 vs own avg 54",
    "hrvVsOwnToday": "HRV 62 vs own avg 54",
    "weekly": {
-    "steps": 5847,
+    "steps": 5877,
     "dist": 0.0,
     "avgSleep": 90.0,
     "avgRecovery": 78,
@@ -3784,7 +3784,7 @@ window.BOARD_DATA = {
     "bestSleep": "Dec 7 (90)"
    },
    "monthly": {
-    "steps": 252373,
+    "steps": 252403,
     "dist": 0.0,
     "avgSleep": 85.1,
     "avgRecovery": 71,
@@ -11022,7 +11022,7 @@ window.BOARD_DATA = {
   }
  ],
  "summary": [
-  "<b>Austin leads steps</b> &mdash; 5,847 vs 3,143 this week (1.9\u00d7).",
+  "<b>Austin leads steps</b> &mdash; 5,877 vs 3,143 this week (1.9\u00d7).",
   "<b>Ethan leads recovery</b> &mdash; avg 80 vs 78.",
   "<b>Bottom line</b> &mdash; Austin leads the last full day; Ethan leads the week."
  ]
