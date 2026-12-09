@@ -34,9 +34,9 @@ window.BOARD_DATA = {
    "Dec 8",
    "Dec 9"
   ],
-  "updatedAt": "2026-12-09T08:57:31.770886Z",
-  "updatedTimePT": "12:57 AM PST",
-  "updatedLongPT": "Dec 9, 12:57 AM PST",
+  "updatedAt": "2026-12-09T09:57:23.311787Z",
+  "updatedTimePT": "1:57 AM PST",
+  "updatedLongPT": "Dec 9, 1:57 AM PST",
   "live": true
  },
  "days": [
