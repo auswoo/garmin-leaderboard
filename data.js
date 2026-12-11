@@ -34,9 +34,9 @@ window.BOARD_DATA = {
    "Dec 10",
    "Dec 11"
   ],
-  "updatedAt": "2026-12-11T20:57:41.830347Z",
-  "updatedTimePT": "12:57 PM PST",
-  "updatedLongPT": "Dec 11, 12:57 PM PST",
+  "updatedAt": "2026-12-11T21:57:42.361518Z",
+  "updatedTimePT": "1:57 PM PST",
+  "updatedLongPT": "Dec 11, 1:57 PM PST",
   "live": true
  },
  "days": [
@@ -233,7 +233,7 @@ window.BOARD_DATA = {
     8395,
     5652,
     6949,
-    2332
+    2523
    ],
    "stages": [
     [
@@ -534,9 +534,9 @@ window.BOARD_DATA = {
      80
     ],
     [
-     75,
+     73,
      81,
-     26
+     28
     ]
    ],
    "stress": [
@@ -697,7 +697,7 @@ window.BOARD_DATA = {
     7.41,
     7.42,
     8.41,
-    2.71
+    2.88
    ],
    "hrSeries": [
     [
@@ -2176,8 +2176,8 @@ window.BOARD_DATA = {
      74,
      77,
      70,
-     77,
-     null,
+     76,
+     79,
      null,
      null,
      null,
@@ -3659,7 +3659,7 @@ window.BOARD_DATA = {
      39,
      44,
      49,
-     55,
+     54,
      60,
      65,
      69,
@@ -3670,11 +3670,11 @@ window.BOARD_DATA = {
      92,
      97,
      100,
-     99,
-     96,
-     93,
-     90,
-     87,
+     100,
+     97,
+     94,
+     91,
+     88,
      84,
      81,
      78,
@@ -3772,7 +3772,7 @@ window.BOARD_DATA = {
    "hrvVsOwnYesterday": "HRV 62 vs own avg 55",
    "hrvVsOwnToday": "HRV 66 vs own avg 55",
    "weekly": {
-    "steps": 29225,
+    "steps": 29416,
     "dist": 0.0,
     "avgSleep": 90.6,
     "avgRecovery": 80,
@@ -3784,7 +3784,7 @@ window.BOARD_DATA = {
     "bestSleep": "Dec 11 (96)"
    },
    "monthly": {
-    "steps": 248673,
+    "steps": 248864,
     "dist": 0.0,
     "avgSleep": 85.7,
     "avgRecovery": 71,
@@ -11128,7 +11128,7 @@ window.BOARD_DATA = {
   }
  ],
  "summary": [
-  "<b>Jordan leads steps</b> &mdash; 50,196 vs 29,225 this week (1.7\u00d7).",
+  "<b>Jordan leads steps</b> &mdash; 50,196 vs 29,416 this week (1.7\u00d7).",
   "<b>Austin leads sleep</b> &mdash; avg 90.6 vs 79.6.",
   "<b>Austin leads recovery</b> &mdash; avg 80 vs 72.",
   "<b>Bottom line</b> &mdash; Austin leads the last full day; Austin leads the week."
