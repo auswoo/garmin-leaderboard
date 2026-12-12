@@ -107,7 +107,7 @@
   .a2hs-install { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); border-radius: 999px; color: #fff; font-size: 14px; padding: 7px 14px; cursor: pointer; flex-shrink: 0; }
   /* Avatars stage shown in the Daily tab */
   .stage { position: relative; margin-top: 12px; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; overflow: hidden; background: #000; padding-top: 32px; }
-  .sprite-row { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); height: 192px; }
+  .sprite-row { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); height: 192px; }
   .col { position: relative; }
   .sprite-wrap { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
   .sprite { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; opacity: 0; transition: opacity 0.3s ease; background: #000; }
@@ -118,7 +118,7 @@
   .zzz { display: none; position: absolute; left: 50%; transform: translateX(-50%); font-size: 13px; letter-spacing: 2px; color: #999; white-space: nowrap; pointer-events: none; animation: zzzUp 2.8s ease-in-out infinite; }
   @keyframes zzzUp { 0% { opacity: 0; transform: translate(-50%, 8px); } 35% { opacity: 0.65; } 100% { opacity: 0; transform: translate(-50%, -16px); } }
   .ground { position: absolute; left: 0; right: 0; bottom: 60px; height: 1px; background: rgba(255,255,255,0.14); }
-  .label-row { display: grid; grid-template-columns: repeat(4, 1fr); height: 60px; }
+  .label-row { display: grid; grid-template-columns: repeat(5, 1fr); height: 60px; }
   .label { display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .label .name { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
   .label .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
@@ -163,6 +163,7 @@
     <p><b>Recovery (Est.)</b> = 50% sleep + 30% HRV + 20% Body Battery charged. HRV = 50 + (last night's HRV &minus; 30-day avg) &times; 2, clamped to 0&ndash;100.</p>
 <p><b>Strain (Est.)</b> = min(21, HR load + min(5, steps &divide; 2000)). HR load = min(15, &Sigma; max(0, HR &minus; resting) &times; min &divide; 3000).</p>
 <p><b>Jadon (Whoop):</b> recovery = 62.5% sleep + 37.5% HRV &mdash; Whoop has no Body Battery, so that term is left out and the other two are rescaled. Strain is recomputed from his cycle&rsquo;s average heart rate, not Whoop&rsquo;s own strain score.</p>
+<p><b>Jacob (Whoop):</b> same formulas as Jadon &mdash; recovery = 62.5% sleep + 37.5% HRV, no Body Battery term. Strain is recomputed from his cycle&rsquo;s average heart rate, not Whoop&rsquo;s own strain score. Data from Dec 11, 2026 onward.</p>
 <p><b>Rankings:</b> higher wins, #1 is green. <b>Overall:</b> 3/2/1 pts per board, ties share, max 12 &mdash; except Lifetime, where the strip shows total points. <b>Streaks:</b> consecutive solo wins only; a tie week breaks it.</p>
 <p>~ = partial day. &mdash; = nothing recorded, not zero. Averages use recorded days only. (Est.) = modeled, not a Garmin or Whoop score.</p>
 <p id="info-daily-weekly"><b>Tabs:</b> Daily = today (partial) or yesterday (last full day). Weekly = this week (Mon&ndash;Sun). Monthly = last 30 days. Lifetime = Monday&ndash;Sunday week wins since Oct 26, 2026. Versus = pick two people and compare them.</p>
@@ -250,9 +251,9 @@ const META = BOARD.meta;
 const fmt = (n) => n.toLocaleString("en-US");
 const show = (v) => (v === null || v === undefined ? "\u2014" : v);
 
-const AVATARS = { "Ethan": "assets/ethan.jpg", "Austin": "assets/austin.jpg", "Jordan": "assets/jordan.jpg", "Jadon": "assets/jadon-photo.jpg" };
-const CHART_COLORS = {"Austin": "#5aa2ff", "Jordan": "#ff8a5c", "Ethan": "#a78bfa", "Jadon": "#f472b6"};
- function avatarHtml(name) { if (AVATARS[name]) { return '<img class="avatar" src="' + AVATARS[name] + '" alt="">'; } return '<span class="avatar-fallback">' + name.charAt(0) + '</span>'; }
+const AVATARS = { "Ethan": "assets/ethan.jpg", "Austin": "assets/austin.jpg", "Jordan": "assets/jordan.jpg", "Jadon": "assets/jadon-photo.jpg", "Jacob": "assets/jacob-photo.jpg" };
+const CHART_COLORS = {"Austin": "#5aa2ff", "Jordan": "#ff8a5c", "Ethan": "#a78bfa", "Jadon": "#f472b6", "Jacob": "#2dd4bf"};
+ function avatarHtml(name) { if (AVATARS[name]) { return '<img class="avatar" src="' + AVATARS[name] + '" alt="">'; } return '<span class="avatar-fallback" style="color:' + (CHART_COLORS[name] || "#ccc") + '">' + name.charAt(0) + '</span>'; }
  function expandableRow(rank, name, valHtml, panelHtml, subline, delta) {
   const btn = document.createElement("button");
   btn.className = "row";
@@ -1216,11 +1217,12 @@ function renderAvatars() {
       if (nxt.complete && nxt.naturalWidth) swap();
       else nxt.onload = swap;
     } else {
-      // No avatar art for this person yet: show an initial instead of an
-      // empty sprite slot. (Jadon has no avatar files.)
+      // No avatar art for this person yet: show an initial in their
+      // color instead of an empty sprite slot. (Jadon and Jacob have no
+      // avatar files.)
       const fb = document.createElement("span");
       fb.className = "sprite-fallback";
-      fb.innerHTML = "<span>" + p.name.charAt(0) + "</span>";
+      fb.innerHTML = '<span style="color:' + color + '">' + p.name.charAt(0) + '</span>';
       wrap.appendChild(fb);
     }
   });
