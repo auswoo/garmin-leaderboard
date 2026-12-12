@@ -4,11 +4,13 @@
 # Personal API with the owners' API keys, which live as repository secrets
 # (Settings -> Secrets and variables -> Actions):
 #   GARMIN_API_KEY_AUSTIN, GARMIN_API_KEY_JORDAN, GARMIN_API_KEY_ETHAN
-# It also calls the Whoop API for Jadon Sun (OAuth): the client ID/secret
-# and refresh token live as WHOOP_CLIENT_ID, WHOOP_CLIENT_SECRET and
-# WHOOP_REFRESH_TOKEN. Whoop rotates the refresh token on every use, so the
-# script writes the new one back to the secret each run using GH_PAT, a
-# fine-grained personal access token with Secrets read/write on this repo.
+# It also calls the Whoop API for Jadon Sun and Jacob Woo (OAuth): the
+# client ID/secret are shared and live as WHOOP_CLIENT_ID and
+# WHOOP_CLIENT_SECRET; each user has their own refresh-token secret,
+# WHOOP_REFRESH_TOKEN (Jadon) and WHOOP_REFRESH_TOKEN_JACOB (Jacob).
+# Whoop rotates the refresh token on every use, so the script writes the
+# new one back to each user's secret every run using GH_PAT, a fine-grained
+# personal access token with Secrets read/write on this repo.
 # The script rebuilds data.js and commits it only when it changed. GitHub
 # Pages then serves the updated board a few minutes later.
 #
@@ -42,6 +44,7 @@ jobs:
           WHOOP_CLIENT_ID: ${{ secrets.WHOOP_CLIENT_ID }}
           WHOOP_CLIENT_SECRET: ${{ secrets.WHOOP_CLIENT_SECRET }}
           WHOOP_REFRESH_TOKEN: ${{ secrets.WHOOP_REFRESH_TOKEN }}
+          WHOOP_REFRESH_TOKEN_JACOB: ${{ secrets.WHOOP_REFRESH_TOKEN_JACOB }}
           GH_PAT: ${{ secrets.GH_PAT }}
         run: python3 scripts/update_board_data.py
       - name: Commit data.js and seasons.js if they changed
