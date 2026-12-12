@@ -1,14 +1,33 @@
 """Fetch Austin's, Jordan Hemus's, and Ethan's Garmin Personal API data and
-rebuild data.js for the public leaderboard (auswoo.github.io/garmin-leaderboard/).
+Jadon Sun's Whoop data, and rebuild data.js for the public leaderboard
+(auswoo.github.io/garmin-leaderboard/).
 
 Runs on GitHub Actions, where the API keys live as repository secrets
-(GARMIN_API_KEY_AUSTIN, GARMIN_API_KEY_JORDAN, GARMIN_API_KEY_ETHAN). No key, token, or JWT is
-ever printed or written to any file. Logs carry only statuses and counts.
+(GARMIN_API_KEY_AUSTIN, GARMIN_API_KEY_JORDAN, GARMIN_API_KEY_ETHAN) and
+the Whoop OAuth credentials live as WHOOP_CLIENT_ID, WHOOP_CLIENT_SECRET,
+WHOOP_REFRESH_TOKEN, plus GH_PAT (a fine-grained PAT with Secrets read/write,
+used only to write the rotated Whoop refresh token back). No key, token, or
+JWT is ever printed or written to any file. Logs carry only statuses and
+counts.
 
 Auth flow (Garmin Personal API):
   - POST the API key to the token endpoint with header `Authorization: ApiKey <key>`
     to get a 24h JWT, then call data endpoints with `Authorization: Bearer <jwt>`.
   - A fresh JWT is exchanged on every run; nothing is cached.
+
+Auth flow (Whoop, Jadon Sun):
+  - OAuth 2.0. Each run refreshes the access token with the stored refresh
+    token (grant_type=refresh_token), then IMMEDIATELY writes the rotated
+    refresh token back to the WHOOP_REFRESH_TOKEN repo secret via the GitHub
+    API (repo public key + sealed-box encryption, PyNaCl) using GH_PAT.
+    The write-back is retried; if it still fails the run exits non-zero
+    WITHOUT publishing, because the old refresh token is already consumed
+    and a lost new token means manual re-authorization.
+  - Whoop has no Body Battery and no minute-level heart rate, so Jadon's
+    recovery and strain are recomputed from Whoop summaries (see Board math).
+    Only data dated on/after 2026-12-11 is used: Jadon started wearing the
+    Whoop that day, and older records on the account are from a previous
+    wearer. The cutoff applies to the HRV baseline too.
 
 Data window: the last 30 days ending today, America/Los_Angeles (Nov 6,
 2026: widened from 7 days for the Monthly tab). The output always has
@@ -23,11 +42,20 @@ Board math (must match the board's info sheet):
     rounded to 1 decimal) * 2, clamped to 0-100. Null if sleep, HRV, or
     Body Battery charged is missing. The baseline is the mean over the
     30-day display window, so no separate baseline fetch is needed.
+    Whoop (Jadon) has no Body Battery: his recovery is the same sleep
+    score and HRV component rescaled to 62.5% sleep + 37.5% HRV, which
+    preserves the 50:30 ratio. His baseline is the mean of his HRV values
+    dated on/after 2026-12-11 (cold start: one day means the component is
+    50). Null if sleep or HRV is missing.
   - Strain (Est., v3b) = min(21, HR load + min(5, steps/2000)),
     rounded to the nearest whole number (half up). HR load =
     min(15, sum(max(0, HR - restingHR) x minutes) / 3000) over that
     day's dailyHeartRate samples, minutes between successive samples
-    capped at 30.
+    capped at 30. Whoop (Jadon) has no minute-level heart rate, so his HR
+    load is min(15, max(0, cycle average HR - resting HR) x cycle
+    minutes / 3000) from the cycle's average heart rate and step_count.
+    Whoop's own strain score is never used (it runs ~1-2 pts high). A
+    cycle with average HR 0 or no steps recorded is a missing day, not 0.
   - Charts: hrSeries is the 30-minute average heart rate per day (48
     buckets, local time, null when no samples); batterySeries is the
     30-minute Body Battery level per day (48 buckets, linearly
@@ -43,9 +71,11 @@ names in these endpoints were never confirmed against a live response, so
 several candidate paths are tried and the raw record keys are logged (keys
 only, no values) on each run. If a field is absent, the board shows "-" for it.
 
-Atomicity: if either account's token exchange or any data call fails, the
+Atomicity: if any account's token exchange or any data call fails, the
 script exits non-zero WITHOUT touching data.js, so a partial board is never
 published. An endpoint that succeeds but returns no rows is fine (nulls).
+The Whoop refresh-token write-back is part of this: if it fails after
+retries, the run exits non-zero even though no data was fetched yet.
 
 Season: after data.js is written, the rollup appends any newly-closed
 Monday-Sunday week to seasons.js (one record per week: winners per category
@@ -58,13 +88,16 @@ yet is never recorded) and guarded so a seasons failure can never break
 the data.js publish. The workflow commits seasons.js alongside data.js.
 """
 
+import base64
 import datetime
 import json
 import math
 import os
 import re
 import sys
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
 
@@ -78,6 +111,15 @@ PEOPLE = [
     ("Jordan", "GARMIN_API_KEY_JORDAN"),
     ("Ethan", "GARMIN_API_KEY_ETHAN"),
 ]
+
+WHOOP_BASE = "https://api.prod.whoop.com/developer/v2"
+WHOOP_TOKEN_URL = "https://api.prod.whoop.com/oauth/oauth2/token"
+WHOOP_REPO = "auswoo/garmin-leaderboard"
+WHOOP_PERSON = "Jadon"
+# Jadon started wearing the Whoop on 2026-12-11. Older records on the
+# account are from a previous wearer: never use them, including for the
+# HRV baseline.
+WHOOP_CUTOFF = datetime.date(2026, 12, 11)
 
 
 def local_minute(ts):
@@ -496,8 +538,306 @@ def extract_stages(record):
     return [int(round_half_up(d / total * 100)) for d in durations]
 
 
-def compute_person(name, dates, rows):
-    """Build the board's person object from raw day rows (None-padded)."""
+
+# ---------------------------------------------------------------------------
+# Whoop (Jadon Sun). Same board, different source: Whoop's API returns
+# scored summaries, not minute-level heart rate, and there is no Body
+# Battery. Recovery is the Garmin sleep/HRV terms rescaled to 62.5%/37.5%;
+# strain is the v3b formula fed with the cycle's average heart rate.
+# Only data dated on/after WHOOP_CUTOFF is used (older records on the
+# account are from a previous wearer).
+# ---------------------------------------------------------------------------
+
+def github_api(pat, method, path, payload=None):
+    """Call the GitHub REST API. Returns (status, body_text)."""
+    req = urllib.request.Request(
+        "https://api.github.com" + path,
+        data=json.dumps(payload).encode() if payload is not None else None,
+        method=method,
+        headers={"Authorization": "Bearer " + pat,
+                 "Accept": "application/vnd.github+json",
+                 "Content-Type": "application/json"},
+    )
+    return call(req)
+
+
+def github_update_secret(pat, name, value, attempts=3):
+    """Write a repo secret, sealed-box encrypted with the repo public key.
+
+    Retries on failure. Returns True on success. The caller must treat
+    False as fatal: the secret holds the only copy of the rotated token.
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            from nacl.public import PublicKey, SealedBox
+        except ImportError:
+            print("whoop secret write-back: PyNaCl not installed",
+                  file=sys.stderr)
+            return False
+        status, body = github_api(
+            pat, "GET",
+            "/repos/%s/actions/secrets/public-key" % WHOOP_REPO)
+        if status != 200:
+            print("whoop secret write-back: public key fetch failed "
+                  "status=%s" % status, file=sys.stderr)
+        else:
+            try:
+                key = json.loads(body)
+                sealed = SealedBox(
+                    PublicKey(base64.b64decode(key["key"]))
+                ).encrypt(value.encode())
+                payload = {
+                    "encrypted_value": base64.b64encode(sealed).decode(),
+                    "key_id": key["key_id"],
+                }
+                status, _ = github_api(
+                    pat, "PUT",
+                    "/repos/%s/actions/secrets/%s" % (WHOOP_REPO, name),
+                    payload)
+                if status in (201, 204):
+                    print("whoop secret write-back: %s updated (attempt %d)"
+                          % (name, attempt), file=sys.stderr)
+                    return True
+                print("whoop secret write-back: PUT failed status=%s"
+                      % status, file=sys.stderr)
+            except Exception as e:
+                print("whoop secret write-back: %s: %s"
+                      % (type(e).__name__, e), file=sys.stderr)
+        if attempt < attempts:
+            time.sleep(5)
+    return False
+
+
+def whoop_refresh(client_id, client_secret, refresh_token):
+    """Exchange a Whoop refresh token. Returns (access, new_refresh)."""
+    data = urllib.parse.urlencode({
+        "grant_type": "refresh_token",
+        "refresh_token": refresh_token,
+        "client_id": client_id,
+        "client_secret": client_secret,
+    }).encode()
+    req = urllib.request.Request(
+        WHOOP_TOKEN_URL, data=data, method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded",
+                 "Accept": "application/json"},
+    )
+    status, body = call(req)
+    if status != 200:
+        print("whoop token refresh failed status=%s" % status,
+              file=sys.stderr)
+        return None, None
+    try:
+        tok = json.loads(body)
+    except json.JSONDecodeError:
+        print("whoop token refresh bad JSON", file=sys.stderr)
+        return None, None
+    access = tok.get("access_token")
+    new_refresh = tok.get("refresh_token")
+    if not access or not new_refresh:
+        print("whoop token refresh missing tokens", file=sys.stderr)
+        return None, None
+    return access, new_refresh
+
+
+def whoop_get_all(access, path, start_dt, end_dt):
+    """GET a Whoop list endpoint, following next_token. List or None."""
+    records = []
+    next_token = None
+    while True:
+        qs = {"limit": 25,
+              "start": start_dt.isoformat(),
+              "end": end_dt.isoformat()}
+        if next_token:
+            qs["nextToken"] = next_token
+        url = WHOOP_BASE + path + "?" + urllib.parse.urlencode(qs)
+        req = urllib.request.Request(
+            url,
+            headers={"Authorization": "Bearer " + access,
+                     "Accept": "application/json"})
+        status, body = call(req)
+        if status != 200:
+            print("whoop GET_FAILED %s status=%s" % (path, status),
+                  file=sys.stderr)
+            return None
+        try:
+            payload = json.loads(body)
+        except json.JSONDecodeError:
+            print("whoop GET_BAD_JSON %s" % path, file=sys.stderr)
+            return None
+        records.extend(payload.get("records", []))
+        next_token = payload.get("next_token")
+        if not next_token:
+            return records
+
+
+def _whoop_dt(iso):
+    """Aware datetime from a Whoop ISO string, or None."""
+    if not iso:
+        return None
+    try:
+        dt = datetime.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=datetime.timezone.utc)
+    return dt
+
+
+def whoop_local_date(iso):
+    """PT date of a Whoop ISO datetime, or None."""
+    dt = _whoop_dt(iso)
+    return dt.astimezone(PT).date() if dt else None
+
+
+def whoop_local_minute(iso):
+    """PT minute-of-day of a Whoop ISO datetime, or None."""
+    dt = _whoop_dt(iso)
+    if not dt:
+        return None
+    local = dt.astimezone(PT)
+    return local.hour * 60 + local.minute
+
+
+def whoop_minutes(start_iso, end_iso):
+    """Minutes between two Whoop ISO datetimes; end=None means now (the
+    current, still-open cycle). None if the span is not positive."""
+    start = _whoop_dt(start_iso)
+    end = _whoop_dt(end_iso) or datetime.datetime.now(PT)
+    if not start:
+        return None
+    minutes = (end - start).total_seconds() / 60.0
+    return minutes if minutes > 0 else None
+
+
+def fetch_whoop(start, end):
+    """Fetch Jadon's Whoop data. Returns (ok, day_rows_dict).
+
+    Refreshes the OAuth token FIRST and writes the rotated refresh token
+    back to the WHOOP_REFRESH_TOKEN repo secret before fetching any data,
+    so a later failure never strands the stored token. Any failure
+    returns (False, {}) and main() publishes nothing. Only data dated
+    on/after WHOOP_CUTOFF is kept; older records are from a previous
+    wearer. Day attribution: cycles by the PT date of cycle start,
+    sleeps/recoveries by the PT date the sleep ends (the morning the
+    recovery describes).
+    """
+    client_id = os.environ.get("WHOOP_CLIENT_ID", "").strip()
+    client_secret = os.environ.get("WHOOP_CLIENT_SECRET", "").strip()
+    refresh_token = os.environ.get("WHOOP_REFRESH_TOKEN", "").strip()
+    gh_pat = os.environ.get("GH_PAT", "").strip()
+    for label, value in (("WHOOP_CLIENT_ID", client_id),
+                         ("WHOOP_CLIENT_SECRET", client_secret),
+                         ("WHOOP_REFRESH_TOKEN", refresh_token),
+                         ("GH_PAT", gh_pat)):
+        if not value:
+            print("missing secret %s" % label, file=sys.stderr)
+            return False, {}
+    access, new_refresh = whoop_refresh(client_id, client_secret,
+                                        refresh_token)
+    if not access:
+        return False, {}
+    if not github_update_secret(gh_pat, "WHOOP_REFRESH_TOKEN", new_refresh):
+        print("whoop refresh-token write-back failed, publishing nothing",
+              file=sys.stderr)
+        return False, {}
+    # Fetch window, padded so a sleep/cycle straddling the boundary is not
+    # missed; attribution and the cutoff filter below.
+    fetch_start = datetime.date.fromisoformat(start) - datetime.timedelta(days=2)
+    fetch_end = datetime.date.fromisoformat(end) + datetime.timedelta(days=1)
+    start_dt = datetime.datetime.combine(
+        fetch_start, datetime.time(0, 0), tzinfo=PT).astimezone(
+            datetime.timezone.utc)
+    end_dt = datetime.datetime.combine(
+        fetch_end, datetime.time(0, 0), tzinfo=PT).astimezone(
+            datetime.timezone.utc)
+    recoveries = whoop_get_all(access, "/recovery", start_dt, end_dt)
+    cycles = whoop_get_all(access, "/cycle", start_dt, end_dt)
+    sleeps = whoop_get_all(access, "/activity/sleep", start_dt, end_dt)
+    if recoveries is None or cycles is None or sleeps is None:
+        return False, {}
+    print("whoop records: recovery=%d cycle=%d sleep=%d"
+          % (len(recoveries), len(cycles), len(sleeps)), file=sys.stderr)
+    days = {}
+    sleeps_by_id = {}
+    for s in sleeps:
+        if not isinstance(s, dict) or s.get("nap"):
+            continue
+        sleeps_by_id[s.get("id")] = s
+        d = whoop_local_date(s.get("end"))
+        if d is None or d < WHOOP_CUTOFF:
+            continue
+        sc = s.get("score") or {}
+        ss = sc.get("stage_summary") or {}
+        deep = ss.get("total_slow_wave_sleep_time_milli")
+        light = ss.get("total_light_sleep_time_milli")
+        rem = ss.get("total_rem_sleep_time_milli")
+        stages = None
+        if all(isinstance(v, (int, float)) for v in (deep, light, rem)):
+            total = deep + light + rem
+            if total > 0:
+                stages = [int(round_half_up(v / total * 100))
+                          for v in (deep, light, rem)]
+        row = days.setdefault(d.isoformat(), {})
+        row["sleep"] = sc.get("sleep_performance_percentage")
+        row["stages"] = stages
+        row["sleepStartMin"] = whoop_local_minute(s.get("start"))
+        row["sleepEndMin"] = whoop_local_minute(s.get("end"))
+    for r in recoveries:
+        if not isinstance(r, dict):
+            continue
+        sc = r.get("score") or {}
+        sleep_rec = sleeps_by_id.get(r.get("sleep_id"))
+        d = (whoop_local_date(sleep_rec.get("end")) if sleep_rec else None)
+        if d is None:
+            d = whoop_local_date(r.get("created_at"))
+        if d is None or d < WHOOP_CUTOFF:
+            continue
+        row = days.setdefault(d.isoformat(), {})
+        if sc.get("hrv_rmssd_milli") is not None:
+            row["hrv"] = sc.get("hrv_rmssd_milli")
+        if sc.get("resting_heart_rate") is not None:
+            row["restingHR"] = sc.get("resting_heart_rate")
+    for c in cycles:
+        if not isinstance(c, dict):
+            continue
+        d = whoop_local_date(c.get("start"))
+        if d is None or d < WHOOP_CUTOFF:
+            continue
+        sc = c.get("score") or {}
+        avg_hr = sc.get("average_heart_rate")
+        if not isinstance(avg_hr, (int, float)) or avg_hr <= 0:
+            # Unscored / unworn cycle: a missing day, not zero.
+            continue
+        row = days.setdefault(d.isoformat(), {})
+        if c.get("step_count") is not None:
+            row["steps"] = c.get("step_count")
+        row["maxHR"] = sc.get("max_heart_rate")
+        row["_cycle_avg_hr"] = avg_hr
+        row["_cycle_minutes"] = whoop_minutes(c.get("start"), c.get("end"))
+    # HR load from the cycle average (v3b, same formula as Garmin, with
+    # the minute-level sum replaced by (avg HR - resting) x cycle minutes).
+    # Resting HR is the morning recovery's value for that date; without it
+    # there is no load and strain stays null.
+    for date, row in sorted(days.items()):
+        row["hrLoad"] = None
+        avg_hr = row.pop("_cycle_avg_hr", None)
+        minutes = row.pop("_cycle_minutes", None)
+        rhr = row.get("restingHR")
+        if avg_hr is None or minutes is None or rhr is None:
+            continue
+        load = min(15.0, max(0.0, avg_hr - rhr) * minutes / 3000.0)
+        row["hrLoad"] = round_half_up(load, 2)
+    # No hrSeries / batterySeries / battery / stress / dist for Whoop: the
+    # keys stay absent and compute_person fills them with None.
+    return True, days
+def compute_person(name, dates, rows, whoop=False):
+    """Build the board's person object from raw day rows (None-padded).
+
+    whoop=True selects Jadon's formulas: recovery is the sleep/HRV terms
+    rescaled to 62.5%/37.5% (no Body Battery), and HR load already sits in
+    the row (computed from the cycle average in fetch_whoop), so strain()
+    is unchanged.
+    """
     sleep, recovery, hrv, rhr, steps, stages = [], [], [], [], [], []
     battery, stress, maxhr, dist = [], [], [], []
     hrload = []
@@ -534,13 +874,21 @@ def compute_person(name, dates, rows):
                 if recorded_hrv else None)
 
     for i, date in enumerate(dates):
-        if (sleep[i] is None or hrv[i] is None or baseline is None
-                or battery[i][1] is None):
+        if sleep[i] is None or hrv[i] is None or baseline is None:
             recovery.append(None)
             continue
+
         component = 50 + (hrv[i] - baseline) * 2
         component = max(0, min(100, component))
-        rec = 0.5 * sleep[i] + 0.3 * component + 0.2 * battery[i][1]
+
+        if whoop:
+            # No Body Battery: rescale the Garmin 50/30 weights to 62.5/37.5.
+            rec = 0.625 * sleep[i] + 0.375 * component
+        else:
+            if battery[i][1] is None:
+                recovery.append(None)
+                continue
+            rec = 0.5 * sleep[i] + 0.3 * component + 0.2 * battery[i][1]
         recovery.append(int(round_half_up(rec)))
 
     def strain(i):
@@ -560,9 +908,12 @@ def compute_person(name, dates, rows):
             return "HRV %s" % hrv[i]
         return "HRV %s vs own avg %d" % (hrv[i], int(round_half_up(base)))
 
-    def mean_or_zero(vals):
+    def mean_or_none(vals):
+        # Missing stays null, never 0: an average over no recorded days is
+        # "no data", and the board and the points code both treat null as
+        # "skip this person for this metric".
         rec = [v for v in vals if v is not None]
-        return (sum(rec) / len(rec)) if rec else 0
+        return (sum(rec) / len(rec)) if rec else None
 
     def best(metric_vals, idxs):
         best_i, best_v = None, None
@@ -578,13 +929,17 @@ def compute_person(name, dates, rows):
 
     def aggregates(idxs):
         idxs = list(idxs)
+        avg_sleep = mean_or_none([sleep[i] for i in idxs])
+        avg_recovery = mean_or_none([recovery[i] for i in idxs])
+        avg_hrv = mean_or_none([hrv[i] for i in idxs])
+        avg_strain = mean_or_none([strains[i] for i in idxs])
         return {
             "steps": sum(steps[i] for i in idxs if steps[i] is not None),
             "dist": round_half_up(sum(dist[i] for i in idxs if dist[i] is not None), 2),
-            "avgSleep": round_half_up(mean_or_zero([sleep[i] for i in idxs]), 1),
-            "avgRecovery": int(round_half_up(mean_or_zero([recovery[i] for i in idxs]))),
-            "avgHrv": round_half_up(mean_or_zero([hrv[i] for i in idxs]), 1),
-            "avgStrain": round_half_up(mean_or_zero([strains[i] for i in idxs]), 1),
+            "avgSleep": None if avg_sleep is None else round_half_up(avg_sleep, 1),
+            "avgRecovery": None if avg_recovery is None else int(round_half_up(avg_recovery)),
+            "avgHrv": None if avg_hrv is None else round_half_up(avg_hrv, 1),
+            "avgStrain": None if avg_strain is None else round_half_up(avg_strain, 1),
             "totalStrain": sum(strains[i] for i in idxs if strains[i] is not None),
             "lowRhr": min((rhr[i] for i in idxs if rhr[i] is not None), default=999),
             "bestRec": best(recovery, idxs),
@@ -655,7 +1010,11 @@ def build_summary(people):
     lines = []
 
     def top_two(key):
-        ranked = sorted(people, key=lambda p: p["weekly"][key], reverse=True)
+        # A missing weekly average (no recorded days that week) ranks last.
+        ranked = sorted(people,
+                        key=lambda p: p["weekly"][key]
+                        if p["weekly"][key] is not None else -1,
+                        reverse=True)
         return ranked[0], ranked[1]
 
     leader, runner = top_two("steps")
@@ -668,19 +1027,23 @@ def build_summary(people):
                      % (leader["name"], fmt(leader["weekly"]["steps"]),
                         fmt(runner["weekly"]["steps"]), ratio))
     leader, runner = top_two("avgSleep")
-    if leader["weekly"]["avgSleep"] != runner["weekly"]["avgSleep"]:
+    if (leader["weekly"]["avgSleep"] is not None
+            and leader["weekly"]["avgSleep"] != runner["weekly"]["avgSleep"]):
         lines.append("<b>%s leads sleep</b> &mdash; avg %s vs %s."
                      % (leader["name"], leader["weekly"]["avgSleep"],
                         runner["weekly"]["avgSleep"]))
     leader, runner = top_two("avgRecovery")
-    if leader["weekly"]["avgRecovery"] != runner["weekly"]["avgRecovery"]:
+    if (leader["weekly"]["avgRecovery"] is not None
+            and leader["weekly"]["avgRecovery"] != runner["weekly"]["avgRecovery"]):
         lines.append("<b>%s leads recovery</b> &mdash; avg %s vs %s."
                      % (leader["name"], leader["weekly"]["avgRecovery"],
                         runner["weekly"]["avgRecovery"]))
     daily = [p for p in people if p["recovery"][-2] is not None]
-    if daily:
+    weekly_rec = [p for p in people
+                  if p["weekly"]["avgRecovery"] is not None]
+    if daily and weekly_rec:
         daily_leader = max(daily, key=lambda p: p["recovery"][-2])
-        weekly_leader = max(people,
+        weekly_leader = max(weekly_rec,
                             key=lambda p: p["weekly"]["avgRecovery"])
         lines.append("<b>Bottom line</b> &mdash; %s leads the last full day; "
                      "%s leads the week."
@@ -689,13 +1052,20 @@ def build_summary(people):
 
 
 def season_week_points(values):
-    """3/2/1 by distinct value per metric, mirroring JS overallScores()."""
+    """3/2/1 by distinct value per metric, mirroring JS overallScores().
+
+    Only players with at least one recorded day that week (days > 0) are
+    ranked: a newcomer (or anyone with a blank week) earns 0, not pity
+    points for tying at the all-zero averages a blank week produces."""
     points = {name: 0 for name in values}
+    active = {n: a for n, a in values.items() if a.get("days", 0) > 0}
     for m in ("steps", "avgSleep", "avgRecovery", "avgStrain"):
-        ranked = sorted(values.items(), key=lambda kv: kv[1][m], reverse=True)
+        ranked = sorted(active.items(), key=lambda kv: kv[1][m], reverse=True)
         last_v, last_pts, distinct = None, 0, 0
         for name, agg in ranked:
             v = agg[m]
+            if v is None:
+                continue
             if last_v is None or v != last_v:
                 distinct += 1
                 last_pts = 3 if distinct == 1 else (2 if distinct == 2 else 1)
@@ -731,13 +1101,21 @@ def rollup_seasons(people, dates, today_pt, path="seasons.js"):
         if datetime.date.fromisoformat(end) >= today_pt:
             continue
         points = season_week_points(vals)
+        active = {n: a for n, a in vals.items() if a.get("days", 0) > 0}
+        if not active:
+            continue
         winners = {}
         for metric, key in [("avgRecovery", "recovery"), ("avgSleep", "sleep"),
                             ("steps", "steps"), ("avgStrain", "strain")]:
-            top = max(vals[n][metric] for n in vals)
-            winners[key] = sorted([n for n in vals if vals[n][metric] == top])
+            scored = [(n, a[metric]) for n, a in active.items()
+                      if a[metric] is not None]
+            if not scored:
+                winners[key] = []
+                continue
+            top = max(v for _, v in scored)
+            winners[key] = sorted([n for n, v in scored if v == top])
         top_pts = max(points.values())
-        winners["overall"] = sorted([n for n in points if points[n] == top_pts])
+        winners["overall"] = sorted([n for n in active if points[n] == top_pts])
         season["weeks"].append({
             "start": start, "end": end,
             "winners": winners, "points": points,
@@ -770,6 +1148,15 @@ def main():
     start, end = dates[0].isoformat(), dates[-1].isoformat()
 
     people = []
+
+    # Whoop first: the refresh rotates the token, so a failure here must
+    # abort before the slower Garmin fetches.
+    ok, whoop_rows = fetch_whoop(start, end)
+    if not ok:
+        print("fetch failed for %s (Whoop), publishing nothing"
+              % WHOOP_PERSON, file=sys.stderr)
+        return 1
+
     for name, env_var in PEOPLE:
         api_key = os.environ.get(env_var, "").strip()
         if not api_key:
@@ -791,6 +1178,18 @@ def main():
         people.append(compute_person(name, dates, rows))
         print("%s: baseline30=%s"
               % (name, people[-1]["hrvBaseline30"]), file=sys.stderr)
+
+    recorded_whoop = {
+        "sleep": sum(1 for d in dates if whoop_rows.get(d.isoformat(), {}).get("sleep") is not None),
+        "hrv": sum(1 for d in dates if whoop_rows.get(d.isoformat(), {}).get("hrv") is not None),
+        "steps": sum(1 for d in dates if whoop_rows.get(d.isoformat(), {}).get("steps") is not None),
+    }
+    print("%s: %d/30 sleep, %d/30 hrv, %d/30 steps"
+          % (WHOOP_PERSON, recorded_whoop["sleep"], recorded_whoop["hrv"],
+             recorded_whoop["steps"]), file=sys.stderr)
+    people.append(compute_person(WHOOP_PERSON, dates, whoop_rows, whoop=True))
+    print("%s: baseline30=%s"
+          % (WHOOP_PERSON, people[-1]["hrvBaseline30"]), file=sys.stderr)
 
     now_pt = datetime.datetime.now(PT)
     hour12 = now_pt.hour % 12 or 12
