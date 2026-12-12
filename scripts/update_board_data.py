@@ -116,6 +116,10 @@ WHOOP_BASE = "https://api.prod.whoop.com/developer/v2"
 WHOOP_TOKEN_URL = "https://api.prod.whoop.com/oauth/oauth2/token"
 WHOOP_REPO = "auswoo/garmin-leaderboard"
 WHOOP_PERSON = "Jadon"
+# Whoop sits behind Cloudflare, which blocks Python's default urllib
+# User-Agent (HTTP 403, Cloudflare error 1010). Send an app User-Agent
+# instead, or every Whoop request is rejected before auth is even checked.
+WHOOP_UA = "DescendantsLeaderboard/1.0"
 # Jadon started wearing the Whoop on 2026-12-11. Older records on the
 # account are from a previous wearer: never use them, including for the
 # HRV baseline.
@@ -556,7 +560,8 @@ def github_api(pat, method, path, payload=None):
         method=method,
         headers={"Authorization": "Bearer " + pat,
                  "Accept": "application/vnd.github+json",
-                 "Content-Type": "application/json"},
+                 "Content-Type": "application/json",
+                 "User-Agent": WHOOP_UA},
     )
     return call(req)
 
@@ -619,7 +624,8 @@ def whoop_refresh(client_id, client_secret, refresh_token):
     req = urllib.request.Request(
         WHOOP_TOKEN_URL, data=data, method="POST",
         headers={"Content-Type": "application/x-www-form-urlencoded",
-                 "Accept": "application/json"},
+                 "Accept": "application/json",
+                 "User-Agent": WHOOP_UA},
     )
     status, body = call(req)
     if status != 200:
@@ -653,7 +659,8 @@ def whoop_get_all(access, path, start_dt, end_dt):
         req = urllib.request.Request(
             url,
             headers={"Authorization": "Bearer " + access,
-                     "Accept": "application/json"})
+                     "Accept": "application/json",
+                     "User-Agent": WHOOP_UA})
         status, body = call(req)
         if status != 200:
             print("whoop GET_FAILED %s status=%s" % (path, status),
