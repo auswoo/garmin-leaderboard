@@ -4,13 +4,18 @@
 # Personal API with the owners' API keys, which live as repository secrets
 # (Settings -> Secrets and variables -> Actions):
 #   GARMIN_API_KEY_AUSTIN, GARMIN_API_KEY_JORDAN, GARMIN_API_KEY_ETHAN
+# It also calls the Whoop API for Jadon Sun (OAuth): the client ID/secret
+# and refresh token live as WHOOP_CLIENT_ID, WHOOP_CLIENT_SECRET and
+# WHOOP_REFRESH_TOKEN. Whoop rotates the refresh token on every use, so the
+# script writes the new one back to the secret each run using GH_PAT, a
+# fine-grained personal access token with Secrets read/write on this repo.
 # The script rebuilds data.js and commits it only when it changed. GitHub
 # Pages then serves the updated board a few minutes later.
 #
 # No key, token, or JWT appears in this file, the script, or the logs.
 # The workflow never triggers on push, so its own data.js commits cannot
 # loop back into another run.
-
+#
 name: Update leaderboard
 
 on:
@@ -27,11 +32,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Fetch Garmin data and rebuild data.js
+      - name: Install dependencies (PyNaCl for the Whoop secret write-back)
+        run: python3 -m pip install pynacl
+      - name: Fetch data and rebuild data.js
         env:
           GARMIN_API_KEY_AUSTIN: ${{ secrets.GARMIN_API_KEY_AUSTIN }}
           GARMIN_API_KEY_JORDAN: ${{ secrets.GARMIN_API_KEY_JORDAN }}
           GARMIN_API_KEY_ETHAN: ${{ secrets.GARMIN_API_KEY_ETHAN }}
+          WHOOP_CLIENT_ID: ${{ secrets.WHOOP_CLIENT_ID }}
+          WHOOP_CLIENT_SECRET: ${{ secrets.WHOOP_CLIENT_SECRET }}
+          WHOOP_REFRESH_TOKEN: ${{ secrets.WHOOP_REFRESH_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
         run: python3 scripts/update_board_data.py
       - name: Commit data.js and seasons.js if they changed
         run: |
